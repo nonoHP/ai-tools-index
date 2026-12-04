@@ -1,0 +1,25 @@
+"""世の中の道具索引（~/ai-config/資料庫/世の中の道具/）から、サイト用の data.json を作る。
+状態「外す」の行は出さない。使い方：python build.py
+data.json の形：{"更新日", "列": [...], "行": [[...], ...], "動画": {URL: [公開日, 配信者, タイトル, 再生数, 長さ, 要約]}}
+"""
+import csv, json, os, sys, datetime
+sys.stdout.reconfigure(encoding='utf-8')
+
+SRC = os.path.expanduser(r'~/ai-config/資料庫/世の中の道具')
+HERE = os.path.dirname(os.path.abspath(__file__))
+COLS = ['やりたいこと', '名前', '種類', '対象', '分野', 'URL', 'ひとこと', '出どころ', '出どころURL', '日付', '状態']
+
+
+def rows(name):
+    with open(os.path.join(SRC, name), encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+idx = [r for r in rows('世の中の道具索引.csv') if r.get('状態') != '外す']
+vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生数'], r['長さ'], r['要約']]
+        for r in rows('動画.csv') if r.get('関係') != '×'}
+data = {'更新日': datetime.date.today().isoformat(), '列': COLS,
+        '行': [[r.get(c, '') for c in COLS] for r in idx], '動画': vids}
+with open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8') as f:
+    json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+print(f'data.json：索引 {len(idx)}件・動画 {len(vids)}本（{os.path.getsize(os.path.join(HERE, "data.json")) // 1024}KB）')
