@@ -7,7 +7,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 SRC = os.path.expanduser(r'~/ai-config/資料庫/世の中の道具')
 HERE = os.path.dirname(os.path.abspath(__file__))
-COLS = ['やりたいこと', '名前', '種類', '対象', '分野', 'URL', 'ひとこと', '出どころ', '出どころURL', '日付', '状態']
+COLS = ['やりたいこと', '名前', '種類', '対象', '分野', 'URL', 'ひとこと', '出どころ', '出どころURL', '日付', '状態', 'ランク', 'ランクの理由', 'できること詳しく', '使い方', '活用アイデア']
 
 
 def rows(name):

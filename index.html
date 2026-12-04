@@ -94,7 +94,7 @@ h1 {
 
 .search-wrap {
   position: relative;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .search-input {
@@ -145,6 +145,56 @@ h1 {
 
 .search-clear.visible {
   display: flex;
+}
+
+.rank-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rank-bar-label {
+  font-size: 12px;
+  color: var(--ink-subtle);
+  margin-right: 2px;
+}
+
+.rank-btn {
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--ink-subtle);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rank-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--hairline-strong);
+  color: var(--ink);
+}
+
+.rank-btn.active {
+  background: var(--surface-3);
+  border-color: var(--primary);
+  color: var(--ink);
+}
+
+.rank-btn[data-rank="A"].active {
+  background: #5e6ad2;
+  border-color: #5e6ad2;
+  color: #ffffff;
+}
+
+.rank-btn[data-rank="A"].active:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .quick-bar {
@@ -331,6 +381,35 @@ h1 {
   word-break: break-word;
 }
 
+.rank-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  border-radius: 4px;
+  vertical-align: 1px;
+}
+
+.rank-badge-a {
+  background: #5e6ad2;
+  color: #ffffff;
+  border: 1px solid #5e6ad2;
+}
+
+.rank-badge-b {
+  background: transparent;
+  color: #8a8f98;
+  border: 1px solid #8a8f98;
+}
+
+.rank-badge-c {
+  background: rgba(98, 102, 109, 0.14);
+  color: #62666d;
+  border: 1px solid #62666d;
+}
+
 .card-name {
   margin: 0 0 8px;
   font-size: 14px;
@@ -370,6 +449,7 @@ h1 {
 .card-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -388,6 +468,15 @@ h1 {
 .tag-old {
   color: #d9822b;
   border-color: rgba(217, 130, 43, 0.35);
+}
+
+.tag-reason {
+  font-size: 11px;
+  color: var(--ink-subtle);
+  background: transparent;
+  border-color: transparent;
+  padding: 2px 4px;
+  word-break: break-word;
 }
 
 .card-source {
@@ -429,6 +518,57 @@ h1 {
   line-height: 1.6;
   color: var(--ink-subtle);
   white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rank-a-details {
+  margin-top: 10px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.rank-a-details summary {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--link);
+  cursor: pointer;
+  list-style: none;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.rank-a-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.rank-a-details summary:hover {
+  color: var(--ink);
+}
+
+.rank-a-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rank-a-section-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.rank-a-section-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-subtle);
+  white-space: pre-line;
   word-break: break-word;
 }
 
@@ -504,6 +644,11 @@ footer {
     font-size: 15px;
   }
 
+  .rank-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
   .quick-btn {
     padding: 6px 10px;
     font-size: 12px;
@@ -535,7 +680,16 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       <button type="button" id="clearSearchBtn" class="search-clear" aria-label="検索語を消す">×</button>
     </div>
 
+    <div class="rank-bar" id="rankBar" role="group" aria-label="ランクで絞り込み">
+      <span class="rank-bar-label">ランク</span>
+      <button type="button" class="rank-btn" data-rank="A" aria-pressed="true">A</button>
+      <button type="button" class="rank-btn" data-rank="B" aria-pressed="true">B</button>
+      <button type="button" class="rank-btn" data-rank="C" aria-pressed="false">C</button>
+      <button type="button" class="rank-btn" data-rank="未" aria-pressed="true">未判定</button>
+    </div>
+
     <div class="quick-bar" id="quickBar">
+      <button type="button" class="quick-btn" data-action="rank-a-only">ランクAだけ</button>
       <button type="button" class="quick-btn" data-kind="モデルの最新情報">モデルの最新情報</button>
       <button type="button" class="quick-btn" data-kind="無料・安く使う方法">無料・安く使う方法</button>
       <button type="button" class="quick-btn" data-kind="新機能">新機能</button>
@@ -601,11 +755,15 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
   const PAGE_SIZE = 50;
   const DEBOUNCE_MS = 150;
   const BADGE_RE = /^【(使える|プレビュー|終了予定[^】]*|終了[^】]*)】\s*/;
+  const RANK_KEYS = ["A", "B", "C", "未"];
+  const RANK_SORT_ORDER = { A: 0, B: 1, "未": 2, C: 3 };
+  const RANK_COUNT_ORDER = ["A", "B", "未", "C"];
 
   const elUpdatedAt = document.getElementById("updatedAt");
   const elTotalCount = document.getElementById("totalCount");
   const elSearchInput = document.getElementById("searchInput");
   const elClearSearchBtn = document.getElementById("clearSearchBtn");
+  const elRankBar = document.getElementById("rankBar");
   const elQuickBar = document.getElementById("quickBar");
   const elFilterKind = document.getElementById("filterKind");
   const elFilterTarget = document.getElementById("filterTarget");
@@ -630,12 +788,32 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     target: "",
     field: "",
     showOld: false,
-    sort: "relevance"
+    sort: "relevance",
+    ranks: createDefaultRanks()
   };
+
+  function createDefaultRanks() {
+    return { A: true, B: true, C: false, "未": true };
+  }
+
+  function isDefaultRanks(ranks) {
+    return Boolean(ranks.A && ranks.B && !ranks.C && ranks["未"]);
+  }
+
+  function isRankAOnly(ranks) {
+    return Boolean(ranks.A && !ranks.B && !ranks.C && !ranks["未"]);
+  }
 
   function normalizeText(str) {
     if (!str) return "";
     return String(str).normalize("NFKC").toLowerCase();
+  }
+
+  function normalizeRank(val) {
+    if (!val) return "";
+    const s = String(val).trim().toUpperCase();
+    if (s === "A" || s === "B" || s === "C") return s;
+    return "";
   }
 
   function safeUrl(url) {
@@ -660,6 +838,23 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     state.field = params.get("分野") || "";
     state.showOld = params.get("古い") === "1";
     state.sort = params.get("並び") === "new" ? "newest" : "relevance";
+
+    if (params.has("ランク")) {
+      const rankVal = params.get("ランク") || "";
+      const nextRanks = { A: false, B: false, C: false, "未": false };
+      if (rankVal && rankVal !== "なし") {
+        const parts = rankVal.split(",");
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i].trim();
+          if (p === "A" || p === "B" || p === "C" || p === "未") {
+            nextRanks[p] = true;
+          }
+        }
+      }
+      state.ranks = nextRanks;
+    } else {
+      state.ranks = createDefaultRanks();
+    }
   }
 
   function writeHash() {
@@ -670,6 +865,14 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     if (state.field) params.set("分野", state.field);
     if (state.showOld) params.set("古い", "1");
     if (state.sort === "newest") params.set("並び", "new");
+    if (!isDefaultRanks(state.ranks)) {
+      const activeRanks = [];
+      for (let i = 0; i < RANK_KEYS.length; i++) {
+        const k = RANK_KEYS[i];
+        if (state.ranks[k]) activeRanks.push(k);
+      }
+      params.set("ランク", activeRanks.length > 0 ? activeRanks.join(",") : "なし");
+    }
     const next = params.toString();
     const targetHash = next ? "#" + next : "";
     if (location.hash !== targetHash) {
@@ -685,6 +888,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     setSelectValueSafe(elFilterKind, state.kind);
     setSelectValueSafe(elFilterTarget, state.target);
     setSelectValueSafe(elFilterField, state.field);
+    updateRankButtons();
     updateQuickButtons();
   }
 
@@ -709,11 +913,28 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     selectEl.value = value;
   }
 
-  function updateQuickButtons() {
-    const buttons = elQuickBar.querySelectorAll(".quick-btn");
+  function updateRankButtons() {
+    const buttons = elRankBar.querySelectorAll(".rank-btn");
     for (let i = 0; i < buttons.length; i++) {
       const btn = buttons[i];
-      const active = btn.getAttribute("data-kind") === state.kind;
+      const rk = btn.getAttribute("data-rank");
+      const active = Boolean(state.ranks[rk]);
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  function updateQuickButtons() {
+    const buttons = elQuickBar.querySelectorAll(".quick-btn");
+    const aOnly = isRankAOnly(state.ranks);
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      let active = false;
+      if (btn.getAttribute("data-action") === "rank-a-only") {
+        active = aOnly;
+      } else {
+        active = btn.getAttribute("data-kind") === state.kind;
+      }
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     }
@@ -778,10 +999,12 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     const terms = normalizeText(state.q).split(/[\s\u3000]+/).filter(Boolean);
     const hasTerms = terms.length > 0;
     const matched = [];
+    const rankCounts = { A: 0, B: 0, "未": 0, C: 0 };
 
     for (let i = 0; i < allItems.length; i++) {
       const item = allItems[i];
       if (!state.showOld && item.isOld) continue;
+      if (!state.ranks[item.rankKey]) continue;
       if (state.kind && item.kind !== state.kind) continue;
       if (state.target && item.target !== state.target) continue;
       if (state.field && item.field !== state.field) continue;
@@ -804,20 +1027,24 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
             if (item.searchName.indexOf(term) !== -1) score += 2;
           }
         }
+        rankCounts[item.rankKey] += 1;
         matched.push({ item: item, score: score });
       } else {
+        rankCounts[item.rankKey] += 1;
         matched.push({ item: item, score: 0 });
       }
     }
 
     if (state.sort === "relevance" && hasTerms) {
       matched.sort(function (a, b) {
+        if (a.item.rankOrder !== b.item.rankOrder) return a.item.rankOrder - b.item.rankOrder;
         if (b.score !== a.score) return b.score - a.score;
         if (b.item.date !== a.item.date) return b.item.date > a.item.date ? 1 : -1;
         return a.item.index - b.item.index;
       });
     } else {
       matched.sort(function (a, b) {
+        if (a.item.rankOrder !== b.item.rankOrder) return a.item.rankOrder - b.item.rankOrder;
         if (b.item.date !== a.item.date) return b.item.date > a.item.date ? 1 : -1;
         return a.item.index - b.item.index;
       });
@@ -826,7 +1053,19 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     filteredItems = matched;
     renderedCount = 0;
     elResultsList.textContent = "";
-    elResultCount.textContent = formatNumber(filteredItems.length) + "件";
+
+    const breakdownParts = [];
+    for (let i = 0; i < RANK_COUNT_ORDER.length; i++) {
+      const k = RANK_COUNT_ORDER[i];
+      if (rankCounts[k] > 0) {
+        breakdownParts.push(k + " " + formatNumber(rankCounts[k]));
+      }
+    }
+    if (filteredItems.length > 0 && breakdownParts.length > 0) {
+      elResultCount.textContent = formatNumber(filteredItems.length) + "件（" + breakdownParts.join("・") + "）";
+    } else {
+      elResultCount.textContent = formatNumber(filteredItems.length) + "件";
+    }
 
     if (filteredItems.length === 0) {
       elStatusBox.textContent = "条件に合う道具が見つかりませんでした。";
@@ -864,10 +1103,16 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     const article = document.createElement("article");
     article.className = "card";
 
-    // 1行目：やりたいこと（空なら名前）
+    // 1行目：ランクバッジ＋やりたいこと（空なら名前）
     const titleEl = document.createElement("h2");
     titleEl.className = "card-title";
-    titleEl.textContent = item.want || item.name || "（無題）";
+    if (item.rank) {
+      const rBadge = document.createElement("span");
+      rBadge.className = "rank-badge rank-badge-" + item.rank.toLowerCase();
+      rBadge.textContent = item.rank;
+      titleEl.appendChild(rBadge);
+    }
+    titleEl.appendChild(document.createTextNode(item.want || item.name || "（無題）"));
     article.appendChild(titleEl);
 
     // 2行目：名前（URLへのリンク）
@@ -912,20 +1157,21 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       article.appendChild(noteEl);
     }
 
-    // 小さなタグ：種類・対象・分野・日付（＋古い）
+    // 小さなタグ：種類・対象・分野・日付（＋古い）＋ランクの理由
     const tags = [];
-    if (item.kind) tags.push({ text: item.kind, old: false });
-    if (item.target) tags.push({ text: item.target, old: false });
-    if (item.field) tags.push({ text: item.field, old: false });
-    if (item.date) tags.push({ text: item.date, old: false });
-    if (item.isOld) tags.push({ text: "古い", old: true });
+    if (item.kind) tags.push({ text: item.kind, cls: "tag" });
+    if (item.target) tags.push({ text: item.target, cls: "tag" });
+    if (item.field) tags.push({ text: item.field, cls: "tag" });
+    if (item.date) tags.push({ text: item.date, cls: "tag" });
+    if (item.isOld) tags.push({ text: "古い", cls: "tag tag-old" });
+    if (item.rankReason) tags.push({ text: "理由：" + item.rankReason, cls: "tag tag-reason" });
 
     if (tags.length > 0) {
       const tagsEl = document.createElement("div");
       tagsEl.className = "card-tags";
       for (let i = 0; i < tags.length; i++) {
         const t = document.createElement("span");
-        t.className = tags[i].old ? "tag tag-old" : "tag";
+        t.className = tags[i].cls;
         t.textContent = tags[i].text;
         tagsEl.appendChild(t);
       }
@@ -971,6 +1217,44 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       article.appendChild(details);
     }
 
+    // ランクAの詳細（details / summary）
+    if (item.rank === "A" && item.detail) {
+      const details = document.createElement("details");
+      details.className = "rank-a-details";
+
+      const summary = document.createElement("summary");
+      summary.textContent = "▼ 何ができる・使い方・活用アイデア";
+      details.appendChild(summary);
+
+      const body = document.createElement("div");
+      body.className = "rank-a-body";
+
+      const sections = [
+        { title: "できること", text: item.detail },
+        { title: "使い方", text: item.usage },
+        { title: "活用アイデア", text: item.ideas }
+      ];
+
+      for (let i = 0; i < sections.length; i++) {
+        if (!sections[i].text) continue;
+        const sec = document.createElement("div");
+        const heading = document.createElement("h3");
+        heading.className = "rank-a-section-title";
+        heading.textContent = sections[i].title;
+        sec.appendChild(heading);
+
+        const p = document.createElement("p");
+        p.className = "rank-a-section-text";
+        p.textContent = sections[i].text;
+        sec.appendChild(p);
+
+        body.appendChild(sec);
+      }
+
+      details.appendChild(body);
+      article.appendChild(details);
+    }
+
     return article;
   }
 
@@ -1002,9 +1286,33 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       elSearchInput.focus();
     });
 
+    elRankBar.addEventListener("click", function (e) {
+      const btn = e.target.closest(".rank-btn");
+      if (!btn) return;
+      const rk = btn.getAttribute("data-rank");
+      if (!rk || !Object.prototype.hasOwnProperty.call(state.ranks, rk)) return;
+      state.ranks[rk] = !state.ranks[rk];
+      updateRankButtons();
+      updateQuickButtons();
+      writeHash();
+      runFilterAndRender();
+    });
+
     elQuickBar.addEventListener("click", function (e) {
       const btn = e.target.closest(".quick-btn");
       if (!btn) return;
+      if (btn.getAttribute("data-action") === "rank-a-only") {
+        if (isRankAOnly(state.ranks)) {
+          state.ranks = createDefaultRanks();
+        } else {
+          state.ranks = { A: true, B: false, C: false, "未": false };
+        }
+        updateRankButtons();
+        updateQuickButtons();
+        writeHash();
+        runFilterAndRender();
+        return;
+      }
       const kind = btn.getAttribute("data-kind") || "";
       state.kind = state.kind === kind ? "" : kind;
       setSelectValueSafe(elFilterKind, state.kind);
@@ -1086,6 +1394,11 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       const idxSourceUrl = cols.indexOf("出どころURL") !== -1 ? cols.indexOf("出どころURL") : 8;
       const idxDate = cols.indexOf("日付") !== -1 ? cols.indexOf("日付") : 9;
       const idxStatus = cols.indexOf("状態") !== -1 ? cols.indexOf("状態") : 10;
+      const idxRank = cols.indexOf("ランク");
+      const idxRankReason = cols.indexOf("ランクの理由");
+      const idxDetail = cols.indexOf("できること詳しく");
+      const idxUsage = cols.indexOf("使い方");
+      const idxIdeas = cols.indexOf("活用アイデア");
 
       elUpdatedAt.textContent = "更新日：" + (data["更新日"] || "-");
       elTotalCount.textContent = "全 " + formatNumber(rows.length) + " 件";
@@ -1104,6 +1417,13 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
         const sourceUrl = r[idxSourceUrl] || "";
         const date = r[idxDate] || "";
         const status = r[idxStatus] || "";
+        const rank = idxRank !== -1 ? normalizeRank(r[idxRank]) : "";
+        const rankKey = rank || "未";
+        const rankOrder = RANK_SORT_ORDER[rankKey];
+        const rankReason = idxRankReason !== -1 && r[idxRankReason] ? String(r[idxRankReason]).trim() : "";
+        const detail = idxDetail !== -1 && r[idxDetail] ? String(r[idxDetail]).trim() : "";
+        const usage = idxUsage !== -1 && r[idxUsage] ? String(r[idxUsage]).trim() : "";
+        const ideas = idxIdeas !== -1 && r[idxIdeas] ? String(r[idxIdeas]).trim() : "";
 
         let video = null;
         let videoTitle = "";
@@ -1135,7 +1455,10 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
           field + "\n" +
           source + "\n" +
           videoTitle + "\n" +
-          videoSummary
+          videoSummary + "\n" +
+          detail + "\n" +
+          usage + "\n" +
+          ideas
         );
 
         built[i] = {
@@ -1151,6 +1474,13 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
           sourceUrl: sourceUrl,
           date: date,
           isOld: status === "古い",
+          rank: rank,
+          rankKey: rankKey,
+          rankOrder: rankOrder,
+          rankReason: rankReason,
+          detail: detail,
+          usage: usage,
+          ideas: ideas,
           video: video,
           searchWant: searchWant,
           searchName: searchName,
