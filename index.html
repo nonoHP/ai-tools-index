@@ -940,17 +940,28 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     }
   }
 
+  // 各プルダウンの件数は「ランク・検索語・古いも表示・ほかの2つのプルダウン」で絞った中で数える（自分自身の選択は除く）
   function populateSelectOptions() {
     const kindMap = new Map();
     const targetMap = new Map();
     const fieldMap = new Map();
+    const terms = normalizeText(state.q).split(/[\s　]+/).filter(Boolean);
 
     for (let i = 0; i < allItems.length; i++) {
       const item = allItems[i];
       if (!state.showOld && item.isOld) continue;
-      if (item.kind) kindMap.set(item.kind, (kindMap.get(item.kind) || 0) + 1);
-      if (item.target) targetMap.set(item.target, (targetMap.get(item.target) || 0) + 1);
-      if (item.field) fieldMap.set(item.field, (fieldMap.get(item.field) || 0) + 1);
+      if (!state.ranks[item.rankKey]) continue;
+      let ok = true;
+      for (let t = 0; t < terms.length; t++) {
+        if (item.searchAll.indexOf(terms[t]) === -1) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const kindOk = !state.kind || item.kind === state.kind;
+      const targetOk = !state.target || item.target === state.target;
+      const fieldOk = !state.field || item.field === state.field;
+      if (item.kind && targetOk && fieldOk) kindMap.set(item.kind, (kindMap.get(item.kind) || 0) + 1);
+      if (item.target && kindOk && fieldOk) targetMap.set(item.target, (targetMap.get(item.target) || 0) + 1);
+      if (item.field && kindOk && targetOk) fieldMap.set(item.field, (fieldMap.get(item.field) || 0) + 1);
     }
 
     buildSelect(elFilterKind, kindMap, state.kind);
@@ -995,6 +1006,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
 
   function runFilterAndRender() {
     if (!isLoaded) return;
+    populateSelectOptions();
 
     const terms = normalizeText(state.q).split(/[\s\u3000]+/).filter(Boolean);
     const hasTerms = terms.length > 0;
