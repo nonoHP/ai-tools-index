@@ -655,6 +655,46 @@ footer {
   }
 }
 input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+
+/* 表示の切り替え（道具／動画一覧） */
+.view-tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--hairline); }
+.view-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--ink-subtle);
+  font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
+.view-tab:hover { color: var(--ink); }
+.view-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+body.view-videos .tools-only { display: none !important; }
+body:not(.view-videos) .videos-only { display: none !important; }
+
+/* 動画一覧 */
+.vfilters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.vfilters .filter-select { max-width: 320px; }
+.video-list { display: flex; flex-direction: column; gap: 12px; }
+.vcard { display: flex; gap: 16px; background: var(--surface-1); border: 1px solid var(--hairline);
+  border-radius: var(--radius-md); padding: 14px; }
+.vcard:hover { border-color: var(--hairline-strong); }
+.vthumb { flex: 0 0 240px; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-3); display: block; }
+.vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vbody { flex: 1; min-width: 0; }
+.vtitle { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.vtitle a { color: var(--ink); text-decoration: none; }
+.vtitle a:hover { color: var(--link); text-decoration: underline; }
+.vmeta { font-size: 12px; color: var(--ink-subtle); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.vmeta .vch { color: var(--ink-muted); font-weight: 600; cursor: pointer; }
+.vmeta .vch:hover { color: var(--link); }
+.vsum { font-size: 13px; line-height: 1.7; color: var(--ink-muted); white-space: pre-wrap; word-break: break-word; margin: 0 0 10px; }
+.vsum.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.vmore { background: none; border: none; color: var(--link); font: inherit; font-size: 12px; padding: 0; cursor: pointer; margin: -4px 0 10px; }
+.vtools-label { font-size: 12px; color: var(--ink-subtle); margin-bottom: 6px; }
+.vtools { display: flex; flex-wrap: wrap; gap: 6px; }
+.vtool { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); color: var(--ink-muted); text-decoration: none; max-width: 100%; }
+.vtool:hover { border-color: var(--primary); color: var(--ink); }
+.vtool .rank-badge { margin-right: 4px; font-size: 10px; padding: 0 5px; }
+.vtool.is-c { opacity: 0.55; }
+@media (max-width: 640px) {
+  .vcard { flex-direction: column; }
+  .vthumb { flex-basis: auto; width: 100%; }
+}
 </style>
 </head>
 <body>
@@ -668,7 +708,12 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       </div>
     </div>
 
-    <div class="search-wrap">
+    <div class="view-tabs" id="viewTabs" role="group" aria-label="表示の切り替え">
+      <button type="button" class="view-tab" data-view="tools" aria-pressed="true">道具</button>
+      <button type="button" class="view-tab" data-view="videos" aria-pressed="false">動画一覧</button>
+    </div>
+
+    <div class="search-wrap tools-only">
       <input
         type="search"
         id="searchInput"
@@ -680,7 +725,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       <button type="button" id="clearSearchBtn" class="search-clear" aria-label="検索語を消す">×</button>
     </div>
 
-    <div class="rank-bar" id="rankBar" role="group" aria-label="ランクで絞り込み">
+    <div class="rank-bar tools-only" id="rankBar" role="group" aria-label="ランクで絞り込み">
       <span class="rank-bar-label">ランク</span>
       <button type="button" class="rank-btn" data-rank="A" aria-pressed="true">A</button>
       <button type="button" class="rank-btn" data-rank="B" aria-pressed="true">B</button>
@@ -688,7 +733,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       <button type="button" class="rank-btn" data-rank="未" aria-pressed="true">未判定</button>
     </div>
 
-    <div class="quick-bar" id="quickBar">
+    <div class="quick-bar tools-only" id="quickBar">
       <button type="button" class="quick-btn" data-action="rank-a-only">ランクAだけ</button>
       <button type="button" class="quick-btn" data-kind="モデルの最新情報">モデルの最新情報</button>
       <button type="button" class="quick-btn" data-kind="無料・安く使う方法">無料・安く使う方法</button>
@@ -696,7 +741,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       <button type="button" class="quick-btn" data-kind="動画で紹介">動画で紹介</button>
     </div>
 
-    <div class="filters">
+    <div class="filters tools-only">
       <div class="filter-group">
         <label class="filter-label" for="filterKind">種類</label>
         <select id="filterKind" class="filter-select">
@@ -717,7 +762,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
       </div>
     </div>
 
-    <div class="controls-row">
+    <div class="controls-row tools-only">
       <div class="controls-left">
         <span id="resultCount" class="result-count">0件</span>
         <label class="checkbox-label">
@@ -735,7 +780,25 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
     </div>
   </header>
 
-  <main>
+  <section id="videoView" class="videos-only" aria-label="動画一覧">
+    <div class="search-wrap">
+      <input type="search" id="vSearch" class="search-input" placeholder="動画を探す（タイトル・要約・配信者・紹介された道具）" autocomplete="off">
+    </div>
+    <div class="vfilters">
+      <select id="vChannel" class="filter-select" aria-label="配信者"><option value="">配信者：すべて</option></select>
+      <select id="vSort" class="sort-select" aria-label="並び順">
+        <option value="new">新しい順</option>
+        <option value="views">再生数の多い順</option>
+        <option value="a">ランクAの道具が多い順</option>
+      </select>
+      <label class="checkbox-label"><input type="checkbox" id="vOnlyA"><span>ランクAの道具がある動画だけ</span></label>
+      <span id="vCount" class="result-count"></span>
+    </div>
+    <div id="vList" class="video-list"></div>
+    <div id="vMoreWrap" class="more-wrap" hidden><button type="button" id="vMoreBtn" class="more-btn">もっと見る</button></div>
+  </section>
+
+  <main class="tools-only">
     <div id="statusBox" class="status-box">読み込み中…</div>
     <div id="resultsList" class="results-list" aria-live="polite"></div>
     <div id="moreWrap" class="more-wrap" hidden>
@@ -1502,6 +1565,8 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
 
       allItems = built;
       isLoaded = true;
+      window.__toolData = { items: built, videos: videos };
+      window.dispatchEvent(new Event("tooldata"));
       populateSelectOptions();
       syncControlsFromState();
       runFilterAndRender();
@@ -1513,6 +1578,137 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
   }
 
   init();
+})();
+</script>
+<script>
+/* 動画一覧（2026-12-06 追加）。data.json の「動画」と、その動画から入った道具（出どころURL）を並べる */
+(function () {
+  "use strict";
+  const PAGE = 30;
+  const $ = function (id) { return document.getElementById(id); };
+  const elSearch = $("vSearch"), elCh = $("vChannel"), elSort = $("vSort"), elOnlyA = $("vOnlyA");
+  const elCount = $("vCount"), elList = $("vList"), elMoreWrap = $("vMoreWrap"), elMore = $("vMoreBtn");
+  let videos = [], shown = [], rendered = 0, ready = false, timer = null;
+  const RORDER = { A: 0, B: 1, "未": 2, C: 3 };
+
+  function norm(s) { return String(s || "").normalize("NFKC").toLowerCase(); }
+  function num(n) { return Number(n || 0).toLocaleString("ja-JP"); }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function safeUrl(u) { try { const x = new URL(u, location.href); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : ""; } catch (e) { return ""; } }
+  function ytId(u) { const m = /[?&]v=([\w-]{6,})/.exec(u) || /youtu\.be\/([\w-]{6,})/.exec(u); return m ? m[1] : ""; }
+
+  function setView(v) {
+    document.body.classList.toggle("view-videos", v === "videos");
+    document.querySelectorAll(".view-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
+    try { sessionStorage.setItem("view", v); } catch (e) {}
+    if (v === "videos" && ready && !rendered) run();
+  }
+  $("viewTabs").addEventListener("click", function (e) { const b = e.target.closest(".view-tab"); if (b) setView(b.dataset.view); });
+
+  function build(data) {
+    const tools = {};
+    data.items.forEach(function (it) {
+      if (!it.sourceUrl || !Object.prototype.hasOwnProperty.call(data.videos, it.sourceUrl)) return;
+      (tools[it.sourceUrl] = tools[it.sourceUrl] || []).push(it);
+    });
+    videos = Object.keys(data.videos).map(function (url) {
+      const v = data.videos[url] || [];
+      const t = (tools[url] || []).slice().sort(function (a, b) { return RORDER[a.rankKey] - RORDER[b.rankKey]; });
+      const aCount = t.filter(function (x) { return x.rankKey === "A"; }).length;
+      return { url: url, date: v[0] || "", channel: v[1] || "", title: v[2] || "", views: Number(v[3] || 0), len: v[4] || "",
+        summary: v[5] || "", tools: t, aCount: aCount,
+        search: norm([v[1], v[2], v[5]].concat(t.map(function (x) { return x.name + " " + x.want; })).join("\n")) };
+    });
+    const cnt = {};
+    videos.forEach(function (v) { cnt[v.channel] = (cnt[v.channel] || 0) + 1; });
+    Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b, "ja"); }).forEach(function (c) {
+      const o = el("option", null, c + "（" + cnt[c] + "本）"); o.value = c; elCh.appendChild(o);
+    });
+    ready = true;
+    if (document.body.classList.contains("view-videos")) run();
+  }
+
+  function run() {
+    const terms = norm(elSearch.value).split(/[\s\u3000]+/).filter(Boolean);
+    const ch = elCh.value, onlyA = elOnlyA.checked, sort = elSort.value;
+    shown = videos.filter(function (v) {
+      if (ch && v.channel !== ch) return false;
+      if (onlyA && !v.aCount) return false;
+      for (let i = 0; i < terms.length; i++) if (v.search.indexOf(terms[i]) === -1) return false;
+      return true;
+    });
+    shown.sort(function (a, b) {
+      if (sort === "views") return b.views - a.views;
+      if (sort === "a") return b.aCount - a.aCount || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0);
+      return b.date > a.date ? 1 : b.date < a.date ? -1 : b.views - a.views;
+    });
+    elCount.textContent = num(shown.length) + "本";
+    elList.textContent = ""; rendered = 0; more();
+  }
+
+  function more() {
+    const end = Math.min(rendered + PAGE, shown.length);
+    const frag = document.createDocumentFragment();
+    for (let i = rendered; i < end; i++) frag.appendChild(card(shown[i]));
+    elList.appendChild(frag); rendered = end;
+    elMoreWrap.hidden = rendered >= shown.length;
+    if (!elMoreWrap.hidden) elMore.textContent = "もっと見る（残り " + num(shown.length - rendered) + "本）";
+    if (!shown.length) elList.appendChild(el("div", "status-box", "合う動画がありません"));
+  }
+
+  function card(v) {
+    const c = el("article", "vcard");
+    const href = safeUrl(v.url), id = ytId(v.url);
+    const th = el("a", "vthumb"); if (href) { th.href = href; th.target = "_blank"; th.rel = "noopener noreferrer"; }
+    if (id) { const img = el("img"); img.loading = "lazy"; img.alt = ""; img.src = "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"; th.appendChild(img); }
+    c.appendChild(th);
+    const b = el("div", "vbody");
+    const h = el("h3", "vtitle"); const a = el("a", null, v.title || v.url);
+    if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    h.appendChild(a); b.appendChild(h);
+    const m = el("div", "vmeta");
+    const chEl = el("span", "vch", v.channel); chEl.title = "この配信者の動画だけを見る";
+    chEl.addEventListener("click", function () { elCh.value = v.channel; run(); window.scrollTo(0, 0); });
+    m.appendChild(chEl);
+    if (v.date) m.appendChild(el("span", null, v.date));
+    m.appendChild(el("span", null, "再生 " + num(v.views)));
+    if (v.len) m.appendChild(el("span", null, v.len.replace(/^0:/, "")));
+    m.appendChild(el("span", null, "紹介された道具 " + v.tools.length + "（A " + v.aCount + "）"));
+    b.appendChild(m);
+    if (v.summary) {
+      const s = el("p", "vsum clamp", v.summary); b.appendChild(s);
+      if (v.summary.length > 160) {
+        const mb = el("button", "vmore", "▼ 要約をすべて読む"); mb.type = "button";
+        mb.addEventListener("click", function () { const open = s.classList.toggle("clamp"); mb.textContent = open ? "▼ 要約をすべて読む" : "▲ たたむ"; });
+        b.appendChild(mb);
+      }
+    }
+    if (v.tools.length) {
+      b.appendChild(el("div", "vtools-label", "この動画で紹介された道具"));
+      const w = el("div", "vtools");
+      v.tools.forEach(function (t) {
+        const u = safeUrl(t.url);
+        const x = el(u ? "a" : "span", "vtool" + (t.rankKey === "C" ? " is-c" : ""));
+        if (u) { x.href = u; x.target = "_blank"; x.rel = "noopener noreferrer"; }
+        x.title = (t.want || t.note || "") + (t.rankReason ? "（" + t.rankReason + "）" : "");
+        x.appendChild(el("span", "rank-badge rank-badge-" + (t.rankKey === "未" ? "c" : t.rankKey.toLowerCase()), t.rankKey));
+        x.appendChild(el("span", null, t.name || t.want));
+        w.appendChild(x);
+      });
+      b.appendChild(w);
+    }
+    c.appendChild(b);
+    return c;
+  }
+
+  elSearch.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(run, 150); });
+  elCh.addEventListener("change", run); elSort.addEventListener("change", run); elOnlyA.addEventListener("change", run);
+  elMore.addEventListener("click", more);
+
+  let first = "tools"; try { first = sessionStorage.getItem("view") || "tools"; } catch (e) {}
+  setView(first);
+  if (window.__toolData) build(window.__toolData);
+  else window.addEventListener("tooldata", function () { build(window.__toolData); }, { once: true });
 })();
 </script>
 </body>

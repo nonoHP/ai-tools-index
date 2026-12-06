@@ -1,5 +1,5 @@
 """世の中の道具索引（~/ai-config/資料庫/世の中の道具/）から、サイト用の data.json を作る。
-状態「外す」の行は出さない。使い方：python build.py
+状態「外す」の行と、外した配信者の動画は出さない。使い方：python build.py
 data.json の形：{"更新日", "列": [...], "行": [[...], ...], "動画": {URL: [公開日, 配信者, タイトル, 再生数, 長さ, 要約]}}
 """
 import csv, json, os, sys, datetime
@@ -16,8 +16,9 @@ def rows(name):
 
 
 idx = [r for r in rows('世の中の道具索引.csv') if r.get('状態') != '外す']
+drop = {r['配信者'] for r in rows('配信者.csv') if r.get('状態') == '外す'}   # 外した配信者の動画は出さない
 vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生数'], r['長さ'], r['要約']]
-        for r in rows('動画.csv') if r.get('関係') != '×'}
+        for r in rows('動画.csv') if r.get('関係') != '×' and r['配信者'] not in drop}
 data = {'更新日': datetime.date.today().isoformat(), '列': COLS,
         '行': [[r.get(c, '') for c in COLS] for r in idx], '動画': vids}
 with open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8') as f:
