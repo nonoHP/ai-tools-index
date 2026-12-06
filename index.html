@@ -691,6 +691,18 @@ body:not(.view-videos) .videos-only { display: none !important; }
 .vtool:hover { border-color: var(--primary); color: var(--ink); }
 .vtool .rank-badge { margin-right: 4px; font-size: 10px; padding: 0 5px; }
 .vtool.is-c { opacity: 0.55; }
+.vgenres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.vgenre { background: var(--surface-1); border: 1px solid var(--hairline); color: var(--ink-muted); border-radius: 999px;
+  font: inherit; font-size: 13px; padding: 5px 12px; cursor: pointer; }
+.vgenre:hover { border-color: var(--hairline-strong); color: var(--ink); }
+.vgenre[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.vgenre .n { opacity: 0.7; margin-left: 4px; font-size: 12px; }
+.vsec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 0 10px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.vsec-h:first-child { margin-top: 4px; }
+.vsec-h h2 { margin: 0; font-size: 17px; color: var(--ink); }
+.vsec-h h2 .n { font-size: 13px; color: var(--ink-subtle); font-weight: 400; margin-left: 8px; }
+.vsec-all { background: none; border: none; color: var(--link); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
 @media (max-width: 640px) {
   .vcard { flex-direction: column; }
   .vthumb { flex-basis: auto; width: 100%; }
@@ -784,6 +796,7 @@ body:not(.view-videos) .videos-only { display: none !important; }
     <div class="search-wrap">
       <input type="search" id="vSearch" class="search-input" placeholder="動画を探す（タイトル・要約・配信者・紹介された道具）" autocomplete="off">
     </div>
+    <div class="vgenres" id="vGenres" role="group" aria-label="ジャンル"></div>
     <div class="vfilters">
       <select id="vChannel" class="filter-select" aria-label="配信者"><option value="">配信者：すべて</option></select>
       <select id="vSort" class="sort-select" aria-label="並び順">
@@ -1587,6 +1600,8 @@ body:not(.view-videos) .videos-only { display: none !important; }
   const PAGE = 30;
   const $ = function (id) { return document.getElementById(id); };
   const elSearch = $("vSearch"), elCh = $("vChannel"), elSort = $("vSort"), elOnlyA = $("vOnlyA");
+  const elGenres = $("vGenres"), SEC_N = 4;
+  let genre = "";
   const elCount = $("vCount"), elList = $("vList"), elMoreWrap = $("vMoreWrap"), elMore = $("vMoreBtn");
   let videos = [], shown = [], rendered = 0, ready = false, timer = null;
   const RORDER = { A: 0, B: 1, "未": 2, C: 3 };
@@ -1615,8 +1630,12 @@ body:not(.view-videos) .videos-only { display: none !important; }
       const v = data.videos[url] || [];
       const t = (tools[url] || []).slice().sort(function (a, b) { return RORDER[a.rankKey] - RORDER[b.rankKey]; });
       const aCount = t.filter(function (x) { return x.rankKey === "A"; }).length;
+      const gs = {};   // ジャンル＝紹介された道具の分野で多いもの（A は3倍に数える）
+      t.forEach(function (x) { if (x.field) gs[x.field] = (gs[x.field] || 0) + (x.rankKey === "A" ? 3 : 1); });
+      let g = "その他", best = 0;
+      Object.keys(gs).forEach(function (k) { if (gs[k] > best) { best = gs[k]; g = k; } });
       return { url: url, date: v[0] || "", channel: v[1] || "", title: v[2] || "", views: Number(v[3] || 0), len: v[4] || "",
-        summary: v[5] || "", tools: t, aCount: aCount,
+        summary: v[5] || "", tools: t, aCount: aCount, genre: g,
         search: norm([v[1], v[2], v[5]].concat(t.map(function (x) { return x.name + " " + x.want; })).join("\n")) };
     });
     const cnt = {};
@@ -1631,19 +1650,52 @@ body:not(.view-videos) .videos-only { display: none !important; }
   function run() {
     const terms = norm(elSearch.value).split(/[\s\u3000]+/).filter(Boolean);
     const ch = elCh.value, onlyA = elOnlyA.checked, sort = elSort.value;
-    shown = videos.filter(function (v) {
+    const base = videos.filter(function (v) {
       if (ch && v.channel !== ch) return false;
       if (onlyA && !v.aCount) return false;
       for (let i = 0; i < terms.length; i++) if (v.search.indexOf(terms[i]) === -1) return false;
       return true;
     });
+    const gc = {};
+    base.forEach(function (v) { gc[v.genre] = (gc[v.genre] || 0) + 1; });
+    const order = Object.keys(gc).sort(function (a, b) {
+      if (a === "その他") return 1; if (b === "その他") return -1;
+      return gc[b] - gc[a] || a.localeCompare(b, "ja");
+    });
+    elGenres.textContent = "";
+    [""].concat(order).forEach(function (k) {
+      const bt = el("button", "vgenre", k || "すべて"); bt.type = "button";
+      bt.appendChild(el("span", "n", num(k ? gc[k] : base.length)));
+      bt.setAttribute("aria-pressed", String(k === genre));
+      bt.addEventListener("click", function () { genre = k; run(); });
+      elGenres.appendChild(bt);
+    });
+    if (genre && !gc[genre]) { genre = ""; elGenres.firstChild.setAttribute("aria-pressed", "true"); }
+    shown = genre ? base.filter(function (v) { return v.genre === genre; }) : base;
     shown.sort(function (a, b) {
       if (sort === "views") return b.views - a.views;
       if (sort === "a") return b.aCount - a.aCount || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0);
       return b.date > a.date ? 1 : b.date < a.date ? -1 : b.views - a.views;
     });
     elCount.textContent = num(shown.length) + "本";
-    elList.textContent = ""; rendered = 0; more();
+    elList.textContent = ""; rendered = 0;
+    if (genre || !shown.length) { more(); return; }
+    // 「すべて」のときはジャンルごとに見出しを付けて、各ジャンル SEC_N 本ずつ
+    elMoreWrap.hidden = true;
+    const frag = document.createDocumentFragment();
+    order.forEach(function (k) {
+      const list = shown.filter(function (v) { return v.genre === k; });
+      const hd = el("div", "vsec-h"); const h2 = el("h2", null, k); h2.appendChild(el("span", "n", num(list.length) + "本"));
+      hd.appendChild(h2);
+      if (list.length > SEC_N) {
+        const all = el("button", "vsec-all", "このジャンルをすべて見る（" + num(list.length) + "本）→"); all.type = "button";
+        all.addEventListener("click", function () { genre = k; run(); window.scrollTo(0, 0); });
+        hd.appendChild(all);
+      }
+      frag.appendChild(hd);
+      list.slice(0, SEC_N).forEach(function (v) { frag.appendChild(card(v)); });
+    });
+    elList.appendChild(frag); rendered = shown.length;
   }
 
   function more() {
