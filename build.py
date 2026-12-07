@@ -21,8 +21,10 @@ gpath = os.path.join(SRC, 'キャッシュ', '動画ジャンル.json')         
 genres = json.load(open(gpath, encoding='utf-8')) if os.path.exists(gpath) else {}
 vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生数'], r['長さ'], r['要約'], genres.get(r['URL'], '')]
         for r in rows('動画.csv') if r.get('関係') != '×' and r['配信者'] not in drop}
-data = {'更新日': datetime.date.today().isoformat(), '列': COLS,
+wpath = os.path.join(SRC, 'キャッシュ', '週のまとめ.json')              # 週のまとめ.py が作る（新しい週が先）
+weekly = json.load(open(wpath, encoding='utf-8')) if os.path.exists(wpath) else []
+data = {'更新日': datetime.date.today().isoformat(), '列': COLS, '週のまとめ': weekly,
         '行': [[r.get(c, '') for c in COLS] for r in idx], '動画': vids}
 with open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-print(f'data.json：索引 {len(idx)}件・動画 {len(vids)}本（{os.path.getsize(os.path.join(HERE, "data.json")) // 1024}KB）')
+print(f'data.json：索引 {len(idx)}件・動画 {len(vids)}本・週のまとめ {len(weekly)}週（{os.path.getsize(os.path.join(HERE, "data.json")) // 1024}KB）')

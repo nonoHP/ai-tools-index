@@ -662,8 +662,25 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
   font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
 .view-tab:hover { color: var(--ink); }
 .view-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--primary); }
-body.view-videos .tools-only { display: none !important; }
+body.view-videos .tools-only, body.view-weekly .tools-only { display: none !important; }
 body:not(.view-videos) .videos-only { display: none !important; }
+body:not(.view-weekly) .weekly-only { display: none !important; }
+
+/* 週のまとめ */
+.wk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.wk-lead { font-size: 18px; font-weight: 700; color: var(--ink); margin: 6px 0 4px; line-height: 1.5; }
+.wk-meta { font-size: 12px; color: var(--ink-subtle); margin-bottom: 18px; }
+.wk-sec { margin: 26px 0 10px; font-size: 17px; color: var(--ink); padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.wk-card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 10px; }
+.wk-card h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+.wk-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.7; color: var(--ink-muted); }
+.wk-refs { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.7; }
+.wk-refs a { color: var(--link); text-decoration: none; }
+.wk-refs a:hover { text-decoration: underline; }
+.wk-refs .ch { color: var(--ink-subtle); }
+.wk-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.8; color: var(--ink-muted); }
+.wk-list b { color: var(--ink); }
+.wk-list a { color: var(--link); font-size: 12px; text-decoration: none; }
 
 /* 動画一覧 */
 .vfilters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
@@ -723,6 +740,7 @@ body:not(.view-videos) .videos-only { display: none !important; }
     <div class="view-tabs" id="viewTabs" role="group" aria-label="表示の切り替え">
       <button type="button" class="view-tab" data-view="tools" aria-pressed="true">道具</button>
       <button type="button" class="view-tab" data-view="videos" aria-pressed="false">動画一覧</button>
+      <button type="button" class="view-tab" data-view="weekly" aria-pressed="false">週のまとめ</button>
     </div>
 
     <div class="search-wrap tools-only">
@@ -809,6 +827,13 @@ body:not(.view-videos) .videos-only { display: none !important; }
     </div>
     <div id="vList" class="video-list"></div>
     <div id="vMoreWrap" class="more-wrap" hidden><button type="button" id="vMoreBtn" class="more-btn">もっと見る</button></div>
+  </section>
+
+  <section id="weeklyView" class="weekly-only" aria-label="週のまとめ">
+    <div class="wk-head">
+      <select id="wkSelect" class="filter-select" aria-label="週を選ぶ" style="max-width:320px"></select>
+    </div>
+    <div id="wkBody"></div>
   </section>
 
   <main class="tools-only">
@@ -1578,7 +1603,7 @@ body:not(.view-videos) .videos-only { display: none !important; }
 
       allItems = built;
       isLoaded = true;
-      window.__toolData = { items: built, videos: videos };
+      window.__toolData = { items: built, videos: videos, weekly: Array.isArray(data["週のまとめ"]) ? data["週のまとめ"] : [] };
       window.dispatchEvent(new Event("tooldata"));
       populateSelectOptions();
       syncControlsFromState();
@@ -1614,6 +1639,7 @@ body:not(.view-videos) .videos-only { display: none !important; }
 
   function setView(v) {
     document.body.classList.toggle("view-videos", v === "videos");
+    document.body.classList.toggle("view-weekly", v === "weekly");
     document.querySelectorAll(".view-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
     try { sessionStorage.setItem("view", v); } catch (e) {}
     if (v === "videos" && ready && !rendered) run();
@@ -1646,7 +1672,64 @@ body:not(.view-videos) .videos-only { display: none !important; }
     });
     ready = true;
     if (document.body.classList.contains("view-videos")) run();
+    buildWeekly(data.weekly || []);
   }
+
+  // 週のまとめ（週のまとめ.py が作ったもの。新しい週が先）
+  let weeks = [];
+  const elWkSel = $("wkSelect"), elWk = $("wkBody");
+  function buildWeekly(list) {
+    weeks = list;
+    elWkSel.textContent = "";
+    weeks.forEach(function (w, i) { const o = el("option", null, w["期間"] + "（動画 " + w["動画数"] + "本）"); o.value = String(i); elWkSel.appendChild(o); });
+    showWeek(0);
+  }
+  function refList(refs) {
+    const ul = el("ul", "wk-refs");
+    (refs || []).forEach(function (r) {
+      const li = el("li"); const u = safeUrl(r["URL"]);
+      const a = el(u ? "a" : "span", null, r["題"]); if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      li.appendChild(a); li.appendChild(el("span", "ch", "（" + r["配信者"] + "）")); ul.appendChild(li);
+    });
+    return ul;
+  }
+  function showWeek(i) {
+    elWk.textContent = "";
+    const w = weeks[i];
+    if (!w) { elWk.appendChild(el("div", "status-box", "まだ週のまとめがありません（毎週月曜の自動更新で作られます）")); return; }
+    elWk.appendChild(el("div", "wk-lead", w["ひとこと"] || ""));
+    elWk.appendChild(el("div", "wk-meta", w["期間"] + "に投稿された動画 " + w["動画数"] + "本から、AI（Antigravity CLI）がまとめました"));
+    elWk.appendChild(el("h2", "wk-sec", "今週の要点"));
+    (w["要点"] || []).forEach(function (t, n) {
+      const c = el("div", "wk-card"); c.appendChild(el("h3", null, (n + 1) + ". " + t["題"])); c.appendChild(el("p", null, t["中身"]));
+      if (t["動画"] && t["動画"].length) c.appendChild(refList(t["動画"]));
+      elWk.appendChild(c);
+    });
+    if ((w["新しい道具や機能"] || []).length) {
+      elWk.appendChild(el("h2", "wk-sec", "新しい道具・機能"));
+      const ul = el("ul", "wk-list");
+      w["新しい道具や機能"].forEach(function (t) {
+        const li = el("li"); li.appendChild(el("b", null, t["名前"])); li.appendChild(document.createTextNode("：" + t["何ができる"] + " "));
+        const r = (t["動画"] || [])[0], u = r && safeUrl(r["URL"]);
+        if (u) { const a = el("a", null, "▶ 動画"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = r["題"]; li.appendChild(a); }
+        ul.appendChild(li);
+      });
+      elWk.appendChild(ul);
+    }
+    if ((w["ジャンル別"] || []).length) {
+      elWk.appendChild(el("h2", "wk-sec", "ジャンル別の動き"));
+      const ul = el("ul", "wk-list");
+      w["ジャンル別"].forEach(function (g) { const li = el("li"); li.appendChild(el("b", null, g["ジャンル"])); li.appendChild(document.createTextNode("：" + g["動き"])); ul.appendChild(li); });
+      elWk.appendChild(ul);
+    }
+    if ((w["試すとよいこと"] || []).length) {
+      elWk.appendChild(el("h2", "wk-sec", "今週試すとよいこと"));
+      const ol = el("ol", "wk-list");
+      w["試すとよいこと"].forEach(function (x) { ol.appendChild(el("li", null, x)); });
+      elWk.appendChild(ol);
+    }
+  }
+  elWkSel.addEventListener("change", function () { showWeek(Number(elWkSel.value)); });
 
   function run() {
     const terms = norm(elSearch.value).split(/[\s\u3000]+/).filter(Boolean);
