@@ -688,6 +688,20 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 .pl-btn.main { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pl-btn .n { opacity: 0.7; font-size: 12px; }
 .pl-note { font-size: 12px; color: var(--ink-subtle); margin: 6px 0 0; }
+.best-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.best-item { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-1); border: 1px solid var(--hairline);
+  border-radius: var(--radius-md); padding: 10px 12px; }
+.best-item:hover { border-color: var(--hairline-strong); }
+.best-no { flex: 0 0 34px; font-size: 20px; font-weight: 700; color: var(--ink-subtle); text-align: center; line-height: 1.2; padding-top: 4px; }
+.best-item:nth-child(-n+3) .best-no { color: var(--primary-hover); }
+.best-th { flex: 0 0 136px; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-3); display: block; }
+.best-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.best-body { flex: 1; min-width: 0; }
+.best-title { font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--ink); text-decoration: none; }
+.best-title:hover { color: var(--link); text-decoration: underline; }
+.best-meta { font-size: 12px; color: var(--ink-subtle); margin: 3px 0 4px; }
+.best-why { font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+@media (max-width: 640px) { .best-th { flex-basis: 96px; } }
 
 /* 動画一覧 */
 .vfilters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
@@ -1707,6 +1721,29 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     if (!w) { elWk.appendChild(el("div", "status-box", "まだ週のまとめがありません（毎週月曜の自動更新で作られます）")); return; }
     elWk.appendChild(el("div", "wk-lead", w["ひとこと"] || ""));
     elWk.appendChild(el("div", "wk-meta", w["期間"] + "に投稿された動画 " + w["動画数"] + "本から、AI（Antigravity CLI）がまとめました"));
+    const best = w["見るべき動画"] || [];
+    if (best.length) {
+      elWk.appendChild(el("h2", "wk-sec", "今週の見るべき動画" + best.length + "選（見るべき順）"));
+      const ids = best.map(function (x) { return ytId(x["URL"]); }).filter(Boolean).slice(0, 50);
+      const pa = el("a", "pl-btn main", "▶ この順番で再生リストを開く"); pa.href = "https://www.youtube.com/watch_videos?video_ids=" + ids.join(",");
+      pa.target = "_blank"; pa.rel = "noopener noreferrer"; pa.appendChild(el("span", "n", best.length + "本"));
+      elWk.appendChild(pa);
+      const ol = el("ol", "best-list");
+      best.forEach(function (x) {
+        const li = el("li", "best-item"), u = safeUrl(x["URL"]), id = ytId(x["URL"]);
+        li.appendChild(el("div", "best-no", String(x["順位"])));
+        const th = el("a", "best-th"); if (u) { th.href = u; th.target = "_blank"; th.rel = "noopener noreferrer"; }
+        if (id) { const img = el("img"); img.loading = "lazy"; img.alt = ""; img.src = "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"; th.appendChild(img); }
+        li.appendChild(th);
+        const bd = el("div", "best-body");
+        const t = el(u ? "a" : "span", "best-title", x["題"]); if (u) { t.href = u; t.target = "_blank"; t.rel = "noopener noreferrer"; }
+        bd.appendChild(t);
+        bd.appendChild(el("div", "best-meta", [x["配信者"], x["ジャンル"], String(x["長さ"] || "").replace(/^0:/, ""), "再生 " + num(x["再生数"])].filter(Boolean).join("・")));
+        bd.appendChild(el("div", "best-why", x["理由"]));
+        li.appendChild(bd); ol.appendChild(li);
+      });
+      elWk.appendChild(ol);
+    }
     if ((w["再生リスト"] || []).length) {
       elWk.appendChild(el("h2", "wk-sec", "再生リストで見る"));
       const pw = el("div", "pl-wrap");
