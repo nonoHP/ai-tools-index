@@ -676,7 +676,9 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 .wk-sec { margin: 26px 0 10px; font-size: 17px; color: var(--ink); padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
 .wk-card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 10px; }
 .wk-card h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
-.wk-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.7; color: var(--ink-muted); }
+.wk-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.85; color: var(--ink-muted); }
+.wk-card p.wk-use { margin: 0; padding: 8px 10px; background: var(--surface-2); border-left: 3px solid var(--primary); border-radius: 4px; font-size: 13px; color: var(--ink); }
+.wk-card p.wk-use b { color: var(--primary-hover); }
 .wk-refs { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.7; }
 .wk-refs a { color: var(--link); text-decoration: none; }
 .wk-refs a:hover { text-decoration: underline; }
@@ -1769,17 +1771,16 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     }
     elWk.appendChild(el("h2", "wk-sec", "今週の要点"));
     (w["要点"] || []).forEach(function (t, n) {
+      // 本文は文章だけ（関連動画は出さない。2026-12-07 本人の希望）
       const c = el("div", "wk-card"); c.appendChild(el("h3", null, (n + 1) + ". " + t["題"])); c.appendChild(el("p", null, t["中身"]));
-      if (t["動画"] && t["動画"].length) c.appendChild(refList(t["動画"]));
+      if (t["使いどころ"]) { const u = el("p", "wk-use"); u.appendChild(el("b", null, "使いどころ：")); u.appendChild(document.createTextNode(t["使いどころ"])); c.appendChild(u); }
       elWk.appendChild(c);
     });
     if ((w["新しい道具や機能"] || []).length) {
       elWk.appendChild(el("h2", "wk-sec", "新しい道具・機能"));
       const ul = el("ul", "wk-list");
       w["新しい道具や機能"].forEach(function (t) {
-        const li = el("li"); li.appendChild(el("b", null, t["名前"])); li.appendChild(document.createTextNode("：" + t["何ができる"] + " "));
-        const r = (t["動画"] || [])[0], u = r && safeUrl(r["URL"]);
-        if (u) { const a = el("a", null, "▶ 動画"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = r["題"]; li.appendChild(a); }
+        const li = el("li"); li.appendChild(el("b", null, t["名前"])); li.appendChild(document.createTextNode("：" + t["何ができる"]));
         ul.appendChild(li);
       });
       elWk.appendChild(ul);
