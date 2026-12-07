@@ -657,12 +657,15 @@ footer {
 input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 
 /* 表示の切り替え（道具／動画一覧） */
-.view-tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--hairline); }
+.view-tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--hairline); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .view-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--ink-subtle);
   font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
 .view-tab:hover { color: var(--ink); }
 .view-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--primary); }
-body.view-videos .tools-only, body.view-weekly .tools-only { display: none !important; }
+body.view-videos .tools-only, body.view-weekly .tools-only, body.view-best .tools-only, body.view-lists .tools-only { display: none !important; }
+body:not(.view-best) .best-only { display: none !important; }
+body:not(.view-lists) .lists-only { display: none !important; }
+body:not(.view-best):not(.view-weekly):not(.view-lists) .week-sel { display: none !important; }
 body:not(.view-videos) .videos-only { display: none !important; }
 body:not(.view-weekly) .weekly-only { display: none !important; }
 
@@ -760,8 +763,10 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 
     <div class="view-tabs" id="viewTabs" role="group" aria-label="表示の切り替え">
       <button type="button" class="view-tab" data-view="tools" aria-pressed="true">道具</button>
-      <button type="button" class="view-tab" data-view="videos" aria-pressed="false">動画一覧</button>
+      <button type="button" class="view-tab" data-view="best" aria-pressed="false">今週の30選</button>
       <button type="button" class="view-tab" data-view="weekly" aria-pressed="false">週のまとめ</button>
+      <button type="button" class="view-tab" data-view="lists" aria-pressed="false">再生リスト</button>
+      <button type="button" class="view-tab" data-view="videos" aria-pressed="false">動画一覧</button>
     </div>
 
     <div class="search-wrap tools-only">
@@ -851,12 +856,12 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     <div id="vMoreWrap" class="more-wrap" hidden><button type="button" id="vMoreBtn" class="more-btn">もっと見る</button></div>
   </section>
 
-  <section id="weeklyView" class="weekly-only" aria-label="週のまとめ">
-    <div class="wk-head">
-      <select id="wkSelect" class="filter-select" aria-label="週を選ぶ" style="max-width:320px"></select>
-    </div>
-    <div id="wkBody"></div>
-  </section>
+  <div class="wk-head week-sel">
+    <select id="wkSelect" class="filter-select" aria-label="週を選ぶ" style="max-width:320px"></select>
+  </div>
+  <section id="bestView" class="best-only" aria-label="今週の30選"><div id="bestBody"></div></section>
+  <section id="weeklyView" class="weekly-only" aria-label="週のまとめ"><div id="wkBody"></div></section>
+  <section id="listsView" class="lists-only" aria-label="再生リスト"><div id="plBody"></div></section>
 
   <main class="tools-only">
     <div id="statusBox" class="status-box">読み込み中…</div>
@@ -1662,6 +1667,8 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   function setView(v) {
     document.body.classList.toggle("view-videos", v === "videos");
     document.body.classList.toggle("view-weekly", v === "weekly");
+    document.body.classList.toggle("view-best", v === "best");
+    document.body.classList.toggle("view-lists", v === "lists");
     document.querySelectorAll(".view-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
     try { sessionStorage.setItem("view", v); } catch (e) {}
     if (v === "videos" && ready && !rendered) run();
@@ -1699,7 +1706,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 
   // 週のまとめ（週のまとめ.py が作ったもの。新しい週が先）
   let weeks = [];
-  const elWkSel = $("wkSelect"), elWk = $("wkBody");
+  const elWkSel = $("wkSelect"), elWk = $("wkBody"), elBest = $("bestBody"), elPl = $("plBody");
   function buildWeekly(list) {
     weeks = list;
     elWkSel.textContent = "";
@@ -1715,19 +1722,24 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     });
     return ul;
   }
+  // 3つのタブ（今週の30選・週のまとめ・再生リスト）に、選んだ週の中身を分けて出す
   function showWeek(i) {
-    elWk.textContent = "";
+    elWk.textContent = ""; elBest.textContent = ""; elPl.textContent = "";
     const w = weeks[i];
-    if (!w) { elWk.appendChild(el("div", "status-box", "まだ週のまとめがありません（毎週月曜の自動更新で作られます）")); return; }
+    if (!w) {
+      [elBest, elWk, elPl].forEach(function (x) { x.appendChild(el("div", "status-box", "まだ週のまとめがありません（毎週月曜の自動更新で作られます）")); });
+      return;
+    }
     elWk.appendChild(el("div", "wk-lead", w["ひとこと"] || ""));
     elWk.appendChild(el("div", "wk-meta", w["期間"] + "に投稿された動画 " + w["動画数"] + "本から、AI（Antigravity CLI）がまとめました"));
     const best = w["見るべき動画"] || [];
+    if (!best.length) elBest.appendChild(el("div", "status-box", "この週の30選はまだありません"));
     if (best.length) {
-      elWk.appendChild(el("h2", "wk-sec", "今週の見るべき動画" + best.length + "選（見るべき順）"));
+      elBest.appendChild(el("div", "wk-meta", w["期間"] + "に投稿された動画 " + w["動画数"] + "本から、見るべき順に" + best.length + "本"));
       const ids = best.map(function (x) { return ytId(x["URL"]); }).filter(Boolean).slice(0, 50);
       const pa = el("a", "pl-btn main", "▶ この順番で再生リストを開く"); pa.href = "https://www.youtube.com/watch_videos?video_ids=" + ids.join(",");
       pa.target = "_blank"; pa.rel = "noopener noreferrer"; pa.appendChild(el("span", "n", best.length + "本"));
-      elWk.appendChild(pa);
+      elBest.appendChild(pa);
       const ol = el("ol", "best-list");
       best.forEach(function (x) {
         const li = el("li", "best-item"), u = safeUrl(x["URL"]), id = ytId(x["URL"]);
@@ -1742,18 +1754,18 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
         bd.appendChild(el("div", "best-why", x["理由"]));
         li.appendChild(bd); ol.appendChild(li);
       });
-      elWk.appendChild(ol);
+      elBest.appendChild(ol);
     }
+    if (!(w["再生リスト"] || []).length) elPl.appendChild(el("div", "status-box", "この週の再生リストはまだありません"));
     if ((w["再生リスト"] || []).length) {
-      elWk.appendChild(el("h2", "wk-sec", "再生リストで見る"));
+      elPl.appendChild(el("div", "wk-meta", w["期間"] + "に投稿された動画の再生リスト。押すと YouTube がその場で再生リストを作って再生します（ログイン不要・1つ50本まで）。ジャンルの中はランクAの道具が多い順。"));
       const pw = el("div", "pl-wrap");
       w["再生リスト"].forEach(function (pl, n) {
         const u = safeUrl(pl["URL"]); if (!u) return;
         const a = el("a", "pl-btn" + (n === 0 ? " main" : ""), "▶ " + pl["名前"]); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer";
         a.appendChild(el("span", "n", pl["本数"] + "本")); pw.appendChild(a);
       });
-      elWk.appendChild(pw);
-      elWk.appendChild(el("p", "pl-note", "押すと YouTube がその場で再生リストを作って再生します（ログイン不要・1つ50本まで）。ジャンルの中はランクAの道具が多い順。"));
+      elPl.appendChild(pw);
     }
     elWk.appendChild(el("h2", "wk-sec", "今週の要点"));
     (w["要点"] || []).forEach(function (t, n) {
