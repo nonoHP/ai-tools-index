@@ -1634,6 +1634,7 @@ body:not(.view-videos) .videos-only { display: none !important; }
       t.forEach(function (x) { if (x.field) gs[x.field] = (gs[x.field] || 0) + (x.rankKey === "A" ? 3 : 1); });
       let g = "その他", best = 0;
       Object.keys(gs).forEach(function (k) { if (gs[k] > best) { best = gs[k]; g = k; } });
+      if (v[6]) g = v[6];   // agy がタイトルと要約から決めたジャンルがあれば、そちらを使う
       return { url: url, date: v[0] || "", channel: v[1] || "", title: v[2] || "", views: Number(v[3] || 0), len: v[4] || "",
         summary: v[5] || "", tools: t, aCount: aCount, genre: g,
         search: norm([v[1], v[2], v[5]].concat(t.map(function (x) { return x.name + " " + x.want; })).join("\n")) };
