@@ -33,7 +33,10 @@ vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生�
         for r in rows('動画.csv') if r.get('関係') != '×' and r['配信者'] not in drop}
 wpath = os.path.join(SRC, 'キャッシュ', '週のまとめ.json')              # 週のまとめ.py が作る（新しい週が先）
 weekly = json.load(open(wpath, encoding='utf-8')) if os.path.exists(wpath) else []
-data = {'更新日': datetime.date.today().isoformat(), '列': COLS, '週のまとめ': weekly,
+lpath = os.path.join(SRC, 'キャッシュ', 'LINE特典.json')               # LINE特典.py が作る（2026-12-08）
+line_gifts = [dict(x, URL=u) for u, x in (json.load(open(lpath, encoding='utf-8')) if os.path.exists(lpath) else {}).items()
+              if x.get('特典あり') and x.get('配信者') and x['配信者'] not in drop]
+data = {'更新日': datetime.date.today().isoformat(), '列': COLS, '週のまとめ': weekly, 'LINE特典': line_gifts,
         '行': [[r.get(c, '') for c in COLS] for r in idx], '動画': vids}
 with open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, separators=(',', ':'))

@@ -662,7 +662,12 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;displ
   font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
 .view-tab:hover { color: var(--ink); }
 .view-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--primary); }
-body.view-videos .tools-only, body.view-weekly .tools-only, body.view-best .tools-only, body.view-lists .tools-only, body.view-themes .tools-only { display: none !important; }
+body.view-videos .tools-only, body.view-weekly .tools-only, body.view-best .tools-only, body.view-lists .tools-only, body.view-themes .tools-only, body.view-line .tools-only { display: none !important; }
+body:not(.view-line) .line-only { display: none !important; }
+.lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.lg-done { font-size: 13px; color: var(--ink-subtle); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 4px 0; }
+.lg-list li { font-size: 13px; }
+.lg-list .vmore { margin-left: 6px; }
 body:not(.view-themes) .themes-only { display: none !important; }
 body:not(.view-best) .best-only { display: none !important; }
 body:not(.view-lists) .lists-only { display: none !important; }
@@ -778,6 +783,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       <button type="button" class="view-tab" data-view="weekly" aria-pressed="false">週のまとめ</button>
       <button type="button" class="view-tab" data-view="themes" aria-pressed="false">テーマ別</button>
       <button type="button" class="view-tab" data-view="lists" aria-pressed="false">再生リスト</button>
+      <button type="button" class="view-tab" data-view="line" aria-pressed="false">LINEの特典</button>
       <button type="button" class="view-tab" data-view="videos" aria-pressed="false">動画一覧</button>
     </div>
 
@@ -875,6 +881,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   <section id="weeklyView" class="weekly-only" aria-label="週のまとめ"><div id="wkBody"></div></section>
   <section id="themesView" class="themes-only" aria-label="テーマ別"><div id="thBody"></div></section>
   <section id="listsView" class="lists-only" aria-label="再生リスト"><div id="plBody"></div></section>
+  <section id="lineView" class="line-only" aria-label="LINEの特典"><div id="lineBody"></div></section>
 
   <main class="tools-only">
     <div id="statusBox" class="status-box">読み込み中…</div>
@@ -1643,7 +1650,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 
       allItems = built;
       isLoaded = true;
-      window.__toolData = { items: built, videos: videos, weekly: Array.isArray(data["週のまとめ"]) ? data["週のまとめ"] : [] };
+      window.__toolData = { items: built, videos: videos, weekly: Array.isArray(data["週のまとめ"]) ? data["週のまとめ"] : [], line: Array.isArray(data["LINE特典"]) ? data["LINE特典"] : [] };
       window.dispatchEvent(new Event("tooldata"));
       populateSelectOptions();
       syncControlsFromState();
@@ -1683,6 +1690,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     document.body.classList.toggle("view-best", v === "best");
     document.body.classList.toggle("view-lists", v === "lists");
     document.body.classList.toggle("view-themes", v === "themes");
+    document.body.classList.toggle("view-line", v === "line");
     document.querySelectorAll(".view-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
     try { sessionStorage.setItem("view", v); } catch (e) {}
     if (v === "videos" && ready && !rendered) run();
@@ -1716,6 +1724,75 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     ready = true;
     if (document.body.classList.contains("view-videos")) run();
     buildWeekly(data.weekly || []);
+    buildLine(data.line || []);
+  }
+
+  // LINEの特典（LINE特典.py が作る。2026-12-08）。LINE のアカウントごとにまとめ、友だち追加は1回で済むようにする
+  // 送るのは自動にしない（スマホで「LINEを開く」「言葉をコピー」を押す）。✔はこの端末にだけ保存
+  let lineTheme = "", lineHide = false;
+  const LKEY = "lineGiftDone";
+  function lineDone() { try { return JSON.parse(localStorage.getItem(LKEY) || "{}"); } catch (e) { return {}; } }
+  function setLineDone(k, on) { const d = lineDone(); if (on) d[k] = 1; else delete d[k]; try { localStorage.setItem(LKEY, JSON.stringify(d)); } catch (e) {} }
+  function doneBox(k, label) {
+    const lb = el("label", "lg-done"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!lineDone()[k];
+    cb.addEventListener("change", function () { setLineDone(k, cb.checked); });
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(" " + label)); return lb;
+  }
+  function buildLine(list) {
+    const box = $("lineBody"); box.textContent = "";
+    if (!list.length) { box.appendChild(el("div", "status-box", "まだありません（毎週の自動更新で作られます）")); return; }
+    const tc = {}; list.forEach(function (x) { tc[x["テーマ"]] = (tc[x["テーマ"]] || 0) + 1; });
+    box.appendChild(el("div", "wk-meta", "YouTube の概要欄で「公式LINEで特典・資料を配布」と案内している動画 " + list.length + "本を、LINE のアカウントごとにまとめました。スマホで「LINEを開く」→ 友だち追加 →「言葉をコピー」して送ると受け取れます。特典の多くは有料講座の入口なので、受け取ったら通知を切ってもかまいません。✔ はこの端末にだけ残ります。"));
+    const chips = el("div", "th-chips");
+    [""].concat(Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; })).forEach(function (k) {
+      const b = el("button", "vgenre", k || "すべて"); b.type = "button"; b.setAttribute("aria-pressed", String(k === lineTheme));
+      b.appendChild(el("span", "n", String(k ? tc[k] : list.length)));
+      b.addEventListener("click", function () { lineTheme = k; buildLine(list); });
+      chips.appendChild(b);
+    });
+    box.appendChild(chips);
+    const hl = el("label", "lg-done"), hc = el("input"); hc.type = "checkbox"; hc.checked = lineHide;
+    hc.addEventListener("change", function () { lineHide = hc.checked; buildLine(list); });
+    hl.appendChild(hc); hl.appendChild(document.createTextNode(" 受け取り済みを隠す")); box.appendChild(hl);
+    const groups = {};
+    list.filter(function (x) { return !lineTheme || x["テーマ"] === lineTheme; }).forEach(function (x) {
+      const k = x["LINEのURL"] || x["配信者"]; (groups[k] = groups[k] || []).push(x);
+    });
+    const done = lineDone();
+    Object.keys(groups).sort(function (a, b) {
+      const x = groups[a][0], y = groups[b][0];
+      return (y["配信者のA"] || 0) - (x["配信者のA"] || 0) || groups[b].length - groups[a].length;
+    }).forEach(function (k) {
+      const g = groups[k].slice().sort(function (a, b) { return a["公開日"] < b["公開日"] ? 1 : -1; });
+      if (lineHide && done["acc:" + k]) return;
+      const c = el("div", "wk-card lg-card");
+      c.appendChild(el("h3", null, g[0]["配信者"]));
+      const gifts = []; g.forEach(function (x) { const t = x["もらえるもの"]; if (t && t.charAt(0) !== "（" && gifts.indexOf(t) < 0) gifts.push(t); });
+      if (gifts.length) c.appendChild(el("p", null, "もらえるもの：" + gifts.slice(0, 4).join("／")));
+      const row = el("div", "lg-row"), u = safeUrl(k);
+      if (u) { const a = el("a", "pl-btn main", "LINEを開く（友だち追加）"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; row.appendChild(a); }
+      row.appendChild(doneBox("acc:" + k, "受け取り済み"));
+      c.appendChild(row);
+      const ul = el("ul", "wk-list lg-list");
+      g.forEach(function (x) {
+        const w = String(x["送る言葉"] || ""), known = w && w.charAt(0) !== "（";
+        if (!known && g.length > 3) return;   // 言葉の無い動画が多いアカウントは、言葉のある動画だけ出す
+        const li = el("li"), vu = safeUrl(x["URL"]);
+        const a = el(vu ? "a" : "span", null, x["題"]); if (vu) { a.href = vu; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        li.appendChild(a);
+        if (known) {
+          li.appendChild(document.createTextNode(" — 送る言葉「" + w + "」"));
+          const cp = el("button", "vmore", "言葉をコピー"); cp.type = "button";
+          cp.addEventListener("click", function () { try { navigator.clipboard.writeText(w); cp.textContent = "コピーしました"; } catch (e) {} });
+          li.appendChild(cp);
+        } else li.appendChild(el("span", "ch", " " + w));
+        if (x["もらえるもの"] && x["もらえるもの"].charAt(0) !== "（" && gifts.length > 1) li.appendChild(el("span", "ch", "（" + x["もらえるもの"] + "）"));
+        ul.appendChild(li);
+      });
+      if (ul.childNodes.length) c.appendChild(ul);
+      else c.appendChild(el("p", "th-desc", "友だち追加すると届く（または案内が来る）タイプです。動画 " + g.length + "本で案内"));
+      box.appendChild(c);
+    });
   }
 
   // 週のまとめ（週のまとめ.py が作ったもの。新しい週が先）
