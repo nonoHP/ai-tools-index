@@ -1756,7 +1756,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     hl.appendChild(hc); hl.appendChild(document.createTextNode(" 受け取り済みを隠す")); box.appendChild(hl);
     const groups = {};
     list.filter(function (x) { return !lineTheme || x["テーマ"] === lineTheme; }).forEach(function (x) {
-      const k = x["LINEのURL"] || x["配信者"]; (groups[k] = groups[k] || []).push(x);
+      const k = x["配信者"] || x["LINEのURL"]; (groups[k] = groups[k] || []).push(x);   // 配信者ごと（Lステップの URL は動画ごとに違うため）
     });
     const done = lineDone();
     Object.keys(groups).sort(function (a, b) {
@@ -1767,9 +1767,9 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       if (lineHide && done["acc:" + k]) return;
       const c = el("div", "wk-card lg-card");
       c.appendChild(el("h3", null, g[0]["配信者"]));
-      const gifts = []; g.forEach(function (x) { const t = x["もらえるもの"]; if (t && t.charAt(0) !== "（" && gifts.indexOf(t) < 0) gifts.push(t); });
+      const gifts = []; g.forEach(function (x) { const t = x["もらえるもの"]; if (t && t.charAt(0) !== "（" && !gifts.some(function (y) { return y.slice(0, 6) === t.slice(0, 6); })) gifts.push(t); });
       if (gifts.length) c.appendChild(el("p", null, "もらえるもの：" + gifts.slice(0, 4).join("／")));
-      const row = el("div", "lg-row"), u = safeUrl(k);
+      const row = el("div", "lg-row"), u = safeUrl(g[0]["LINEのURL"] || "");
       if (u) { const a = el("a", "pl-btn main", "LINEを開く（友だち追加）"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; row.appendChild(a); }
       row.appendChild(doneBox("acc:" + k, "受け取り済み"));
       c.appendChild(row);
