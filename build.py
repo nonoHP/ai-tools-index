@@ -2,7 +2,7 @@
 状態「外す」の行と、外した配信者の動画は出さない。使い方：python build.py
 data.json の形：{"更新日", "列": [...], "行": [[...], ...], "動画": {URL: [公開日, 配信者, タイトル, 再生数, 長さ, 要約, ジャンル]}}
 """
-import csv, json, os, sys, datetime
+import csv, json, os, re, sys, datetime
 sys.stdout.reconfigure(encoding='utf-8')
 
 SRC = os.path.expanduser(r'~/ai-config/資料庫/世の中の道具')
@@ -16,10 +16,20 @@ def rows(name):
 
 
 idx = [r for r in rows('世の中の道具索引.csv') if r.get('状態') != '外す']
+def links(text):
+    """概要欄のリンク（2026-12-08 本人「概要欄を追加して」）。サイトは軽くしたいので全文は出さず、リンクだけ最大10件。"""
+    out = []
+    for u in re.findall(r'https?://[^\s<>"）」】]+', text or ''):
+        u = u.rstrip('.,、。)]')
+        if u not in out:
+            out.append(u)
+    return out[:10]
+
+
 drop = {r['配信者'] for r in rows('配信者.csv') if r.get('状態') == '外す'}   # 外した配信者の動画は出さない
 gpath = os.path.join(SRC, 'キャッシュ', '動画ジャンル.json')            # agy が決めたジャンル（ランク付け.py genre）
 genres = json.load(open(gpath, encoding='utf-8')) if os.path.exists(gpath) else {}
-vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生数'], r['長さ'], r['要約'], genres.get(r['URL'], '')]
+vids = {r['URL']: [r['公開日'], r['配信者'], r['タイトル'], r['再生数'], r['長さ'], r['要約'], genres.get(r['URL'], ''), links(r.get('概要欄', ''))]
         for r in rows('動画.csv') if r.get('関係') != '×' and r['配信者'] not in drop}
 wpath = os.path.join(SRC, 'キャッシュ', '週のまとめ.json')              # 週のまとめ.py が作る（新しい週が先）
 weekly = json.load(open(wpath, encoding='utf-8')) if os.path.exists(wpath) else []

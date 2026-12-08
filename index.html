@@ -733,6 +733,11 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 .vmore { background: none; border: none; color: var(--link); font: inherit; font-size: 12px; padding: 0; cursor: pointer; margin: -4px 0 10px; }
 .vtools-label { font-size: 12px; color: var(--ink-subtle); margin-bottom: 6px; }
 .vtools { display: flex; flex-wrap: wrap; gap: 6px; }
+.vlinks { margin-top: 8px; font-size: 12px; }
+.vlinks summary { cursor: pointer; color: var(--ink-subtle); }
+.vlinks ul { margin: 6px 0 0; padding-left: 18px; }
+.vlinks li { margin: 2px 0; word-break: break-all; }
+.vlinks a { color: var(--primary); }
 .vtool { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--hairline-strong); color: var(--ink-muted); text-decoration: none; max-width: 100%; }
 .vtool:hover { border-color: var(--primary); color: var(--ink); }
@@ -1700,7 +1705,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       Object.keys(gs).forEach(function (k) { if (gs[k] > best) { best = gs[k]; g = k; } });
       if (v[6]) g = v[6];   // agy がタイトルと要約から決めたジャンルがあれば、そちらを使う
       return { url: url, date: v[0] || "", channel: v[1] || "", title: v[2] || "", views: Number(v[3] || 0), len: v[4] || "",
-        summary: v[5] || "", tools: t, aCount: aCount, genre: g,
+        summary: v[5] || "", tools: t, aCount: aCount, genre: g, links: Array.isArray(v[7]) ? v[7] : [],
         search: norm([v[1], v[2], v[5]].concat(t.map(function (x) { return x.name + " " + x.want; })).join("\n")) };
     });
     const cnt = {};
@@ -1960,6 +1965,16 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
         w.appendChild(x);
       });
       b.appendChild(w);
+    }
+    if (v.links.length) {   // 概要欄のリンク（2026-12-08）
+      const d = el("details", "vlinks"); d.appendChild(el("summary", null, "概要欄のリンク（" + v.links.length + "）"));
+      const ul = el("ul");
+      v.links.forEach(function (x) {
+        const u = safeUrl(x); if (!u) return;
+        const a = el("a", null, u.replace(/^https?:\/\//, "").slice(0, 70)); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+        const li = el("li"); li.appendChild(a); ul.appendChild(li);
+      });
+      d.appendChild(ul); b.appendChild(d);
     }
     c.appendChild(b);
     return c;
