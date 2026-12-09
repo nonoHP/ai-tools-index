@@ -1766,7 +1766,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       const g = groups[k].slice().sort(function (a, b) { return a["公開日"] < b["公開日"] ? 1 : -1; });
       if (lineHide && done["acc:" + k]) return;
       const c = el("div", "wk-card lg-card");
-      c.appendChild(el("h3", null, g[0]["配信者"]));
+      c.appendChild(el("h3", null, g[0]["配信者"] + (g[0]["出どころ"] === "note" ? "（note）" : "")));
       const gifts = []; g.forEach(function (x) { const t = x["もらえるもの"]; if (t && t.charAt(0) !== "（" && !gifts.some(function (y) { return y.slice(0, 6) === t.slice(0, 6); })) gifts.push(t); });
       if (gifts.length) c.appendChild(el("p", null, "もらえるもの：" + gifts.slice(0, 4).join("／")));
       const row = el("div", "lg-row"), u = safeUrl(g[0]["LINEのURL"] || "");
