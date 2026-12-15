@@ -764,46 +764,6 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   .vcard { flex-direction: column; }
   .vthumb { flex-basis: auto; width: 100%; }
 }
-
-/* ===== 2026-12-15 探しやすさ：左に絞り込み＋右に2列の一覧（見本1と4の融合） ===== */
-.container { max-width: 1120px; }
-.tl { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 28px; align-items: start; }
-.side-d > summary { display: none; list-style: none; }
-.side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding-right: 6px; }
-.side .rank-bar { margin-bottom: 14px; }
-.side-sec { margin-bottom: 16px; }
-.side-h { font-size: 12px; color: var(--ink-subtle); margin: 0 0 4px 6px; }
-.side .quick-bar { flex-direction: column; gap: 2px; margin: 0; }
-.side .quick-btn { text-align: left; background: none; border: 0; padding: 4px 8px; border-radius: 5px; font-size: 13px; }
-.side-list { display: flex; flex-direction: column; gap: 1px; }
-.side-it { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 4px 8px; border: 0; border-radius: 5px; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.side-it:hover { background: var(--surface-2); color: var(--ink); }
-.side-it.on { background: var(--primary); color: #fff; }
-.side-it i { font-style: normal; opacity: .6; flex: none; }
-.side-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-more { border: 0; background: none; color: var(--ink-subtle); font: inherit; font-size: 12px; padding: 4px 8px; cursor: pointer; text-align: left; }
-.side-old { margin-left: 6px; }
-.tl-main .controls-row { padding-bottom: 10px; margin-bottom: 0; }
-.results-list { gap: 0; }
-.card { display: grid; grid-template-columns: minmax(0, 1fr) 150px; column-gap: 20px; background: none; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; padding: 12px 4px; }
-.card:hover { background: var(--surface-1); border-color: var(--hairline); }
-.card > * { grid-column: 1; min-width: 0; }
-.card-title { font-size: 15px; margin: 0 0 2px; }
-.card-name { margin: 0 0 2px; font-size: 13px; }
-.card-note { margin: 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-tags { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; align-items: flex-end; gap: 2px; margin: 0; font-size: 12px; }
-.card-tags .tag { background: none; border: 0; padding: 0; color: var(--ink-subtle); text-align: right; }
-.card-tags .tag-reason { display: none; }
-.card-source { grid-column: 1; margin: 4px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card .video-details, .card .rank-a-details { grid-column: 1 / -1; margin-top: 8px; }
-@media (max-width: 760px) {
-  .tl { grid-template-columns: 1fr; gap: 10px; }
-  .side-d > summary { display: block; cursor: pointer; padding: 9px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); color: var(--ink-muted); font-size: 13px; }
-  .side { position: static; max-height: none; padding: 12px 0 0; }
-  .card { grid-template-columns: minmax(0, 1fr); }
-  .card-tags { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
-  .card-tags .tag { text-align: left; }
-}
 </style>
 </head>
 <body>
@@ -839,6 +799,59 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       <button type="button" id="clearSearchBtn" class="search-clear" aria-label="検索語を消す">×</button>
     </div>
 
+    <div class="rank-bar tools-only" id="rankBar" role="group" aria-label="ランクで絞り込み">
+      <span class="rank-bar-label">ランク</span>
+      <button type="button" class="rank-btn" data-rank="A" aria-pressed="true">A</button>
+      <button type="button" class="rank-btn" data-rank="B" aria-pressed="true">B</button>
+      <button type="button" class="rank-btn" data-rank="C" aria-pressed="false">C</button>
+      <button type="button" class="rank-btn" data-rank="未" aria-pressed="true">未判定</button>
+    </div>
+
+    <div class="quick-bar tools-only" id="quickBar">
+      <button type="button" class="quick-btn" data-action="rank-a-only">ランクAだけ</button>
+      <button type="button" class="quick-btn" data-kind="モデルの最新情報">モデルの最新情報</button>
+      <button type="button" class="quick-btn" data-kind="無料・安く使う方法">無料・安く使う方法</button>
+      <button type="button" class="quick-btn" data-kind="新機能">新機能</button>
+      <button type="button" class="quick-btn" data-kind="動画で紹介">動画で紹介</button>
+    </div>
+
+    <div class="filters tools-only">
+      <div class="filter-group">
+        <label class="filter-label" for="filterKind">種類</label>
+        <select id="filterKind" class="filter-select">
+          <option value="">すべて</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterTarget">対象</label>
+        <select id="filterTarget" class="filter-select">
+          <option value="">すべて</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterField">分野</label>
+        <select id="filterField" class="filter-select">
+          <option value="">すべて</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="controls-row tools-only">
+      <div class="controls-left">
+        <span id="resultCount" class="result-count">0件</span>
+        <label class="checkbox-label">
+          <input type="checkbox" id="showOldCheck">
+          <span>古いも表示</span>
+        </label>
+      </div>
+      <div class="sort-wrap">
+        <label for="sortSelect">並び順</label>
+        <select id="sortSelect" class="sort-select">
+          <option value="relevance">関係の深い順</option>
+          <option value="newest">新しい順</option>
+        </select>
+      </div>
+    </div>
   </header>
 
   <section id="videoView" class="videos-only" aria-label="動画一覧">
@@ -870,74 +883,12 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   <section id="listsView" class="lists-only" aria-label="再生リスト"><div id="plBody"></div></section>
   <section id="lineView" class="line-only" aria-label="LINEの特典"><div id="lineBody"></div></section>
 
-  <main class="tools-only tl">
-    <details class="side-d" id="sideD" open>
-      <summary>絞り込み（ランク・種類・対象・分野）</summary>
-      <aside class="side">
-    <div class="rank-bar" id="rankBar" role="group" aria-label="ランクで絞り込み">
-      <span class="rank-bar-label">ランク</span>
-      <button type="button" class="rank-btn" data-rank="A" aria-pressed="true">A</button>
-      <button type="button" class="rank-btn" data-rank="B" aria-pressed="true">B</button>
-      <button type="button" class="rank-btn" data-rank="C" aria-pressed="false">C</button>
-      <button type="button" class="rank-btn" data-rank="未" aria-pressed="true">未判定</button>
+  <main class="tools-only">
+    <div id="statusBox" class="status-box">読み込み中…</div>
+    <div id="resultsList" class="results-list" aria-live="polite"></div>
+    <div id="moreWrap" class="more-wrap" hidden>
+      <button type="button" id="moreBtn" class="more-btn">もっと見る</button>
     </div>
-        <div class="side-sec"><div class="side-h">よく使う</div>
-    <div class="quick-bar" id="quickBar">
-      <button type="button" class="quick-btn" data-action="rank-a-only">ランクAだけ</button>
-      <button type="button" class="quick-btn" data-kind="モデルの最新情報">モデルの最新情報</button>
-      <button type="button" class="quick-btn" data-kind="無料・安く使う方法">無料・安く使う方法</button>
-      <button type="button" class="quick-btn" data-kind="新機能">新機能</button>
-      <button type="button" class="quick-btn" data-kind="動画で紹介">動画で紹介</button>
-    </div>
-        </div>
-        <div class="side-sec"><div class="side-h">種類</div><div class="side-list" id="sideKind"></div></div>
-        <div class="side-sec"><div class="side-h">対象</div><div class="side-list" id="sideTarget"></div></div>
-        <div class="side-sec"><div class="side-h">分野</div><div class="side-list" id="sideField"></div></div>
-        <label class="checkbox-label side-old"><input type="checkbox" id="showOldCheck"><span>古いも表示</span></label>
-        <div hidden>
-    <div class="filters">
-      <div class="filter-group">
-        <label class="filter-label" for="filterKind">種類</label>
-        <select id="filterKind" class="filter-select">
-          <option value="">すべて</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-label" for="filterTarget">対象</label>
-        <select id="filterTarget" class="filter-select">
-          <option value="">すべて</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-label" for="filterField">分野</label>
-        <select id="filterField" class="filter-select">
-          <option value="">すべて</option>
-        </select>
-      </div>
-    </div>
-
-        </div>
-      </aside>
-    </details>
-    <section class="tl-main">
-    <div class="controls-row">
-      <div class="controls-left">
-        <span id="resultCount" class="result-count">0件</span>
-      </div>
-      <div class="sort-wrap">
-        <label for="sortSelect">並び順</label>
-        <select id="sortSelect" class="sort-select">
-          <option value="relevance">関係の深い順</option>
-          <option value="newest">新しい順</option>
-        </select>
-      </div>
-    </div>
-      <div id="statusBox" class="status-box">読み込み中…</div>
-      <div id="resultsList" class="results-list" aria-live="polite"></div>
-      <div id="moreWrap" class="more-wrap" hidden>
-        <button type="button" id="moreBtn" class="more-btn">もっと見る</button>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -1165,59 +1116,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     buildSelect(elFilterKind, kindMap, state.kind);
     buildSelect(elFilterTarget, targetMap, state.target);
     buildSelect(elFilterField, fieldMap, state.field);
-    renderSide();
   }
-
-
-  // 左の絞り込み：隠してあるプルダウン（種類・対象・分野）の選択肢を一覧にする（押すとプルダウンを切り替える）
-  const SIDE_LIMIT = 10;
-  const sideOpen = { kind: false, target: false, field: false };
-  function renderSide() {
-    [["kind", elFilterKind, "sideKind"], ["target", elFilterTarget, "sideTarget"], ["field", elFilterField, "sideField"]].forEach(function (d) {
-      const key = d[0], sel = d[1], box = document.getElementById(d[2]);
-      if (!box) return;
-      const opts = Array.prototype.slice.call(sel.options).filter(function (o) { return o.value !== ""; });
-      const show = sideOpen[key] ? opts : opts.filter(function (o, i) { return i < SIDE_LIMIT || o.value === sel.value; });
-      box.textContent = "";
-      show.forEach(function (o) {
-        const m = o.textContent.match(/^(.*) \((\d[\d,]*)\)$/);
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "side-it" + (o.value === sel.value ? " on" : "");
-        b.dataset.key = key;
-        b.dataset.value = o.value;
-        const s = document.createElement("span");
-        s.textContent = m ? m[1] : o.value;
-        const n = document.createElement("i");
-        n.textContent = m ? m[2] : "";
-        b.appendChild(s);
-        b.appendChild(n);
-        box.appendChild(b);
-      });
-      if (opts.length > SIDE_LIMIT) {
-        const more = document.createElement("button");
-        more.type = "button";
-        more.className = "side-more";
-        more.dataset.more = key;
-        more.textContent = sideOpen[key] ? "▲ 少なく表示" : "▼ ほか " + (opts.length - SIDE_LIMIT) + " 件を表示";
-        box.appendChild(more);
-      }
-    });
-  }
-  document.querySelector(".side").addEventListener("click", function (e) {
-    const more = e.target.closest(".side-more");
-    if (more) { sideOpen[more.dataset.more] = !sideOpen[more.dataset.more]; renderSide(); return; }
-    const b = e.target.closest(".side-it");
-    if (!b) return;
-    const sel = { kind: elFilterKind, target: elFilterTarget, field: elFilterField }[b.dataset.key];
-    sel.value = sel.value === b.dataset.value ? "" : b.dataset.value;
-    sel.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  // 狭い画面では絞り込みを閉じておく
-  const sideMq = window.matchMedia("(max-width: 760px)");
-  const sideSync = function () { document.getElementById("sideD").open = !sideMq.matches; };
-  sideSync();
-  if (sideMq.addEventListener) sideMq.addEventListener("change", sideSync);
 
   function buildSelect(selectEl, countMap, selectedValue) {
     const entries = Array.from(countMap.entries()).sort(function (a, b) {
