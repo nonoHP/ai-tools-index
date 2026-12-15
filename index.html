@@ -929,6 +929,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   let renderedCount = 0;
   let debounceTimer = null;
   let isLoaded = false;
+  let loadRankC = function () {};
 
   const state = {
     q: "",
@@ -1452,6 +1453,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       const rk = btn.getAttribute("data-rank");
       if (!rk || !Object.prototype.hasOwnProperty.call(state.ranks, rk)) return;
       state.ranks[rk] = !state.ranks[rk];
+      if (rk === "C" && state.ranks.C) loadRankC();
       updateRankButtons();
       updateQuickButtons();
       writeHash();
@@ -1520,6 +1522,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     window.addEventListener("hashchange", function () {
       parseHash();
       if (isLoaded) {
+        if (state.ranks.C) loadRankC();
         populateSelectOptions();
         syncControlsFromState();
         runFilterAndRender();
@@ -1561,11 +1564,20 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       const idxIdeas = cols.indexOf("活用アイデア");
 
       elUpdatedAt.textContent = "更新日：" + (data["更新日"] || "-");
-      elTotalCount.textContent = "全 " + formatNumber(rows.length) + " 件";
+      const totalAll = rows.length + (Number(data["C件数"]) || 0);
+      elTotalCount.textContent = "全 " + formatNumber(totalAll) + " 件";
 
+      // 行 → 表示用データ（ランクCは data_c.json から後で足すので offset で通し番号を続ける）
+      const buildItems = function (rows, offset) {
+      const dictObj = data["辞書"] && typeof data["辞書"] === "object" ? data["辞書"] : {};
+      const dictIdx = Object.keys(dictObj).map(function (k) { return [cols.indexOf(k), dictObj[k]]; }).filter(function (p) { return p[0] !== -1; });
       const built = new Array(rows.length);
       for (let i = 0; i < rows.length; i++) {
-        const r = rows[i] || [];
+        const r = (rows[i] || []).slice();
+        for (let d = 0; d < dictIdx.length; d++) {
+          const dv = dictIdx[d][1][r[dictIdx[d][0]]];
+          r[dictIdx[d][0]] = dv === undefined ? "" : dv;
+        }
         const want = r[idxWant] || "";
         const name = r[idxName] || "";
         const kind = r[idxKind] || "";
@@ -1622,7 +1634,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
         );
 
         built[i] = {
-          index: i,
+          index: offset + i,
           want: want,
           name: name,
           kind: kind,
@@ -1648,6 +1660,33 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
         };
       }
 
+      return built;
+      };
+
+      const built = buildItems(rows, 0);
+      let cLoaded = false, cLoading = false;
+      loadRankC = async function () {
+        if (cLoaded || cLoading || !(Number(data["C件数"]) > 0)) return;
+        cLoading = true;
+        try {
+          const rc = await fetch("data_c.json");
+          if (!rc.ok) throw new Error("HTTP " + rc.status);
+          const dc = await rc.json();
+          const more = buildItems(Array.isArray(dc["行"]) ? dc["行"] : [], allItems.length);
+          for (let k = 0; k < more.length; k++) allItems.push(more[k]);
+          cLoaded = true;
+          window.dispatchEvent(new Event("tooldata"));
+          populateSelectOptions();
+          runFilterAndRender();
+        } catch (e) {
+          elStatusBox.textContent = "ランクCのデータの読み込みに失敗しました（data_c.json を確認してください）。";
+          elStatusBox.className = "status-box error";
+          elStatusBox.hidden = false;
+        } finally {
+          cLoading = false;
+        }
+      };
+
       allItems = built;
       isLoaded = true;
       window.__toolData = { items: built, videos: videos, weekly: Array.isArray(data["週のまとめ"]) ? data["週のまとめ"] : [], line: Array.isArray(data["LINE特典"]) ? data["LINE特典"] : [] };
@@ -1655,6 +1694,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       populateSelectOptions();
       syncControlsFromState();
       runFilterAndRender();
+      if (state.ranks.C) loadRankC();
     } catch (err) {
       elStatusBox.textContent = "データの読み込みに失敗しました（data.json を確認してください）。";
       elStatusBox.className = "status-box error";
