@@ -821,6 +821,10 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 .hint { font-size: 12px; color: var(--ink-subtle); margin: 8px 0 0; }
 .sheet-link { color: var(--ink-muted); font-size: 13px; }
 @media (max-width: 760px) { .card:not(.open) .card-tags .tag:not(:first-child) { display: none; } }
+
+.view-tabs[hidden] { display: none; }
+.sub-tabs { margin-top: -8px; padding-left: 8px; }
+.sub-tabs .view-tab { font-size: 13px; padding: 6px 12px; }
 </style>
 </head>
 <body>
@@ -835,8 +839,15 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       </div>
     </div>
 
-    <div class="view-tabs" id="viewTabs" role="group" aria-label="表示の切り替え">
-      <button type="button" class="view-tab" data-view="tools" aria-pressed="true">道具</button>
+    <div class="view-tabs" id="srcTabs" role="group" aria-label="出どころ">
+      <button type="button" class="view-tab src-tab" data-top="all" aria-pressed="true">すべて</button>
+      <button type="button" class="view-tab src-tab" data-top="youtube" aria-pressed="false">YouTube</button>
+      <button type="button" class="view-tab src-tab" data-top="github" aria-pressed="false">GitHub</button>
+      <button type="button" class="view-tab src-tab" data-top="note" aria-pressed="false">note</button>
+      <button type="button" class="view-tab src-tab" data-top="other" aria-pressed="false">公式・その他</button>
+    </div>
+    <div class="view-tabs sub-tabs" id="viewTabs" role="group" aria-label="YouTube の見かた" hidden>
+      <button type="button" class="view-tab" data-view="tools" aria-pressed="true">紹介された道具</button>
       <button type="button" class="view-tab" data-view="best" aria-pressed="false">今週の30選</button>
       <button type="button" class="view-tab" data-view="weekly" aria-pressed="false">週のまとめ</button>
       <button type="button" class="view-tab" data-view="themes" aria-pressed="false">テーマ別</button>
@@ -1001,6 +1012,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
 
   const state = {
     q: "",
+    src: "",
     kind: "",
     target: "",
     field: "",
@@ -1168,6 +1180,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       const item = allItems[i];
       if (!state.showOld && item.isOld) continue;
       if (!state.ranks[item.rankKey]) continue;
+      if (state.src && item.src !== state.src) continue;
       let ok = true;
       for (let t = 0; t < terms.length; t++) {
         if (item.searchAll.indexOf(terms[t]) === -1) { ok = false; break; }
@@ -1280,6 +1293,8 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     selectEl.value = selectedValue || "";
   }
 
+  window.__setSrc = function (s) { state.src = s; runFilterAndRender(); };
+
   function runFilterAndRender() {
     if (!isLoaded) return;
     populateSelectOptions();
@@ -1293,6 +1308,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       const item = allItems[i];
       if (!state.showOld && item.isOld) continue;
       if (!state.ranks[item.rankKey]) continue;
+      if (state.src && item.src !== state.src) continue;
       if (state.kind && item.kind !== state.kind) continue;
       if (state.target && item.target !== state.target) continue;
       if (state.field && item.field !== state.field) continue;
@@ -1743,6 +1759,9 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
           }
         }
 
+        const srcHost = (function (u) { try { return new URL(u).hostname; } catch (e) { return ""; } })(sourceUrl || url);
+        const srcType = /youtu/.test(srcHost) ? "youtube" : /github/.test(srcHost) ? "github" : (srcHost === "note.com" || /\.note\.com$/.test(srcHost)) ? "note" : "other";
+
         const searchWant = normalizeText(want);
         const searchName = normalizeText(name);
         const searchAll = normalizeText(
@@ -1772,6 +1791,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
           source: source,
           sourceUrl: sourceUrl,
           date: date,
+          src: srcType,
           isOld: status === "古い",
           rank: rank,
           rankKey: rankKey,
@@ -1862,6 +1882,14 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     try { sessionStorage.setItem("view", v); } catch (e) {}
     if (v === "videos" && ready && !rendered) run();
   }
+  function setTop(t) {
+    document.querySelectorAll(".src-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.top === t)); });
+    $("viewTabs").hidden = t !== "youtube";
+    try { sessionStorage.setItem("top", t); } catch (e) {}
+    if (window.__setSrc) window.__setSrc(t === "all" ? "" : t);
+    setView("tools");
+  }
+  $("srcTabs").addEventListener("click", function (e) { const b = e.target.closest(".src-tab"); if (b) setTop(b.dataset.top); });
   $("viewTabs").addEventListener("click", function (e) { const b = e.target.closest(".view-tab"); if (b) setView(b.dataset.view); });
 
   function build(data) {
@@ -2228,8 +2256,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   elCh.addEventListener("change", run); elSort.addEventListener("change", run); elOnlyA.addEventListener("change", run);
   elMore.addEventListener("click", more);
 
-  let first = "tools"; try { first = sessionStorage.getItem("view") || "tools"; } catch (e) {}
-  setView(first);
+  setView("tools");
   if (window.__toolData) build(window.__toolData);
   else window.addEventListener("tooldata", function () { build(window.__toolData); }, { once: true });
 })();
