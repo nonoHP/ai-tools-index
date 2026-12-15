@@ -804,6 +804,23 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
   .card-tags { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
   .card-tags .tag { text-align: left; }
 }
+
+/* ===== 一覧は「題名・名前・種類」だけ。行を押すと詳細（2026-12-16 本人：情報が多すぎる。見る用でスプレッドシートが本体） ===== */
+.card { cursor: pointer; padding: 9px 4px; }
+.card-title { margin: 0; font-size: 15px; }
+.card-name { margin: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-tags { grid-row: 1 / span 2; }
+.card:not(.open) .card-note,
+.card:not(.open) .card-source,
+.card:not(.open) .video-details,
+.card:not(.open) .rank-a-details,
+.card:not(.open) .card-tags .tag:not(:first-child) { display: none; }
+.card.open { background: var(--surface-1); }
+.card.open .card-tags { grid-row: 1 / span 3; }
+.card::after { content: none; }
+.hint { font-size: 12px; color: var(--ink-subtle); margin: 8px 0 0; }
+.sheet-link { color: var(--ink-muted); font-size: 13px; }
+@media (max-width: 760px) { .card:not(.open) .card-tags .tag:not(:first-child) { display: none; } }
 </style>
 </head>
 <body>
@@ -814,6 +831,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
       <div class="meta-info">
         <span id="updatedAt">更新日：-</span>
         <span id="totalCount">全 - 件</span>
+        <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1_FY9D4yAlHD38mdsM-WMQ6OXE_MfbfdogyH8JEXYmSg/edit" target="_blank" rel="noopener noreferrer">全項目はスプレッドシートで ↗</a>
       </div>
     </div>
 
@@ -932,6 +950,7 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
         </select>
       </div>
     </div>
+      <p class="hint">行を押すと、説明・出どころ・詳細が開きます。</p>
       <div id="statusBox" class="status-box">読み込み中…</div>
       <div id="resultsList" class="results-list" aria-live="polite"></div>
       <div id="moreWrap" class="more-wrap" hidden>
@@ -1168,6 +1187,13 @@ body:not(.view-weekly) .weekly-only { display: none !important; }
     renderSide();
   }
 
+
+
+  elResultsList.addEventListener("click", function (e) {
+    if (e.target.closest("a, summary, details")) return;
+    const c = e.target.closest(".card");
+    if (c) c.classList.toggle("open");
+  });
 
   // 左の絞り込み：隠してあるプルダウン（種類・対象・分野）の選択肢を一覧にする（押すとプルダウンを切り替える）
   const SIDE_LIMIT = 10;
